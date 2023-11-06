@@ -1,0 +1,280 @@
+\chapter{Graph}
+\label{ch:graph}
+
+\section{Eulerian trail}
+\label{sec:eulerian-trail}
+
+\href{https://en.wikipedia.org/wiki/Eulerian_path}{This Wikipedia page}
+has a description of the Eulerian trail problem and algorithms for it.
+For more definitions, refer to Chapter 1 of \cite{west2001intro}.
+
+A \textbf{walk} is a list $v_0, e_1, v_1, \cdots, e_k, v_k$ of vertices and edges such that, for $1 \le i \le k$, the edge $e_i$ has endpoints $v_{i-1}$ and $v_i$.
+A \textbf{trail} is a walk with no repeated edge.
+
+\href{https://en.wikipedia.org/wiki/Eulerian_path#Hierholzer's_algorithm}{Hierholzer's algorithm}
+finds Euler cycle in an Eulerian graph efficiently.
+We describe it for digraphs. Start a trail from any vertex $s$. Delete an edge after visiting it.
+Follow edges until there is no outgoing edge.
+In the case of eulerian digraph, we must have returned to $s$. Because every vertex has equal in- and out-degrees.
+In the case of semi-eulerian digraph, we get stuck at vertex $t$. In this case, $s$ has one more out-degree than in-degree, $t$ has one more in-degree than out-degree, and all other vertices have equal in- and out-degrees.
+In both cases, we obtained a trail from $s$ to itself or $t$. This is our main trail. We may not have covered all edges.
+As long as there exists a vertex $u$ that belongs to the main trail but has outgoing edges not part of the trail,
+start another trail from $u$. Follow edges until returning to $u$. 
+(We can't get stuck at any other vertex. Suppose for a contradiction that we get stuck at $v$, then $v$ has more in-degree than out-degree. But after deleting edges belonging to the main trail, every vertex should have equal in- and out-degrees.) 
+Again, an edge is deleted after use.
+Join the trail formed (first and last vertex is $u$) to the main trail. Repeat until there is no edge left.
+
+Algorithm~\ref{alg:hierholzer-walks} details one implementation of Hierholzer's algorithm on eulerian or semi-eulerian digraphs.
+On Line~\ref{algln:hierholzer-walks-find-source}, we determine the starting vertex of the Eulerian trail.
+First, we need to find out whether the graph is Eulerian or not, by checking the in- and out-degrees of each vertex.
+If the graph is Eulerian, we can take any vertex. If the graph is semi-Eulerian, we are limited to the one vertex whose out-degree is greater than its in-degree by one.
+
+\begin{algorithm}[tb]
+    \SetKw{KwIn}{in}
+    \SetKwData{KwPath}{path}
+    \SetKwData{KwCircle}{circle}
+    \SetKwFunction{KwWalk}{Walk}
+    \DontPrintSemicolon
+    {\bf EulerianTrail}($G$)
+    \BlankLine
+    Let \KwPath be a new doubly linked list\;
+    Find the starting vertex $s$ in $G$\;\label{algln:hierholzer-walks-find-source}
+    \KwWalk($G$, \KwPath, $s$)\;
+    \For{$u$ \KwIn \KwPath}{
+        \If{$G[u]$ is not empty}{
+            Let \KwCircle be a new doubly linked list\;
+            \KwWalk($G$, \KwCircle, $u$)\;
+            Merge \KwCircle to \KwPath after $u$\;
+        }
+        \Else{
+            $u \leftarrow u$.next\;
+        }
+    }
+    \Return \KwPath\;
+    
+    \BlankLine
+    \BlankLine
+    {\bf Walk}($G$, \KwPath, $s$)
+    \BlankLine
+    Add $s$ to the end of \KwPath\;
+    \If{$G[s]$ is not empty}{
+        $v \leftarrow$ remove any vertex from $G[s]$\;\label{algln:hierholzer-walks-walk-choose-vertex}
+        \KwWalk($G$, \KwPath, $v$)\;
+    }
+    \caption{Hierholzer's algorithm for finding Eulerian cycle in an eulerian graph or an Eulerian trail in a semi-eulerian graph.}
+    \label{alg:hierholzer-walks}
+\end{algorithm}
+
+\paragraph{Run time analysis}
+The adjacency list needs to support efficient deletion. A linked list would do. An array list can also be used, provided that we always delete from the end. 
+The \textsf{Walk} procedure takes time proportional to the length of the trail.
+It does not necessarily have to be recursive. Rewriting the procedure to be iterative is easy.
+We choose doubly linked list to hold the sequence of vertices on the trail because it supports fast insertion at arbitrary locations. In total, Algorithm~\ref{alg:hierholzer-walks} runs in $O(|E|)$ time.
+
+Algorithm~\ref{alg:hierholzer-walks} finds the main trail and adds cycles to it iteratively.
+A simpler implementation of Hierholzer's algorithm uses DFS. It is given in Algorithm~\ref{alg:hierholzer-dfs}
+and solves the Eulerian trail problem with one more requirement---prefer certain trail when there are multiple Eulerian trails.
+
+\begin{problem}[Reconstruct Itinerary]
+    In the \href{https://leetcode.com/problems/reconstruct-itinerary/description/}{Reconstruct Itinerary}
+    problem, we are given a digraph that is either eulerian or semi-eulerian and a valid start vertex, and asked to find an Eulerian trail.
+    Moreover, in the case of multiple solutions, we need to find the lexically smallest one.
+\end{problem}
+
+The difficult part about this problem is really the restriction of lexically smallest, that is, how to order the Eulerian trails.
+
+We can still use the idea in Algorithm~\ref{alg:hierholzer-walks},
+but caution needs to be taken on choosing the outgoing edge.
+In the \textsf{Walk} procedure, we need to pick the smallest vertex from the adjacency list of $s$ on 
+Line~\ref{algln:hierholzer-walks-walk-choose-vertex}. By doing this, we will be correct if the Eulerian trail
+consists of only the main trail (no other cycle).
+
+In the example below
+\begin{tikzpicture}%[>=Stealth, scale=2]
+    % \draw [fill=gray] (0, 0) circle [radius=2pt]
+    %       (2, 0) circle [radius=2pt];
+    % \draw [->] (0, 0) -- (2, 0);
+    % \draw [->] (0, 0) .. controls (1, 1) .. (2, 0);
+    % \draw [->] (0, 0) .. controls (1, -1) .. (2, 0);
+    [vertex/.style={circle, draw=blue!50, fill=blue!20, thick,
+                    inner sep=0pt, minimum size=6mm},
+     nonfillvertex/.style={circle, inner sep=0pt,
+                           minimum size=6mm}]
+
+    \node at (0, 0) [vertex]  (s) {};
+    \node at (2, 0) [vertex]  (t) {};
+    \draw [->] (s) .. controls (1, 1) .. (2, 0);
+    \draw [->] (s) to (t);
+    \draw [->] (s) .. controls (1, -1) .. (2, 0);
+\end{tikzpicture}
+If the paths 1, 2, and 3 satisfy $1 < 2 < 3$, then the concatenated trail of paths (1, 3, 2) is lexically smallest. But if we pick Path 2 in the first place, we end up with the concatenation of (2, 3, 1), which is an Eulerian trail, but not the smallest.
+
+On Line~\ref{algln:hierholzer-dfs-sort-adj-lists}, we sort the adjacency lists so that we can pick the smallest vertex each time. 
+
+\begin{algorithm}[tb]
+    \SetKwData{KwPath}{path}
+    \SetKwFunction{KwDfs}{DFS}
+    \DontPrintSemicolon
+    {\bf EulerianTrail}($G$, $s$)
+    \BlankLine
+    Sort each adjacency list of $G$'s in ascending order\;\label{algln:hierholzer-dfs-sort-adj-lists}
+    Let \KwPath be a new doubly linked list\;
+    \KwDfs($G$, \KwPath, $s$)\;
+    \Return \KwPath\;
+    
+    \BlankLine
+    \BlankLine
+    {\bf DFS}($G$, \KwPath, $s$)
+    \BlankLine
+    \While{$G[s]$ is not empty}{\label{algln:hierholzer-dfs-while}
+        $v \leftarrow$ remove the first vertex from $G[s]$\;
+        \KwDfs($G$, \KwPath, $v$)\;
+    }
+    Add $s$ to the front of \KwPath\;
+    
+    \caption{Hierholzer's algorithm implemented with DFS.}
+    \label{alg:hierholzer-dfs}
+\end{algorithm}
+
+\begin{proposition}
+    Algorithm~\ref{alg:hierholzer-dfs} finds the lexically smallest Euler trail of the given graph.
+\end{proposition}
+\begin{proof}
+    We prove by induction. The inductive hypothesis is that if the procedure finds the lexically smallest Euler trail for a graph $G$, then it finds the lexically smallest Euler trail for $G'$, which is constructed by adding a cycle $u \rightsquigarrow u$ to $G$.
+
+    For the base case, if $G$ contains only the main Euler trail\slash cycle $s \rightsquigarrow t$ or
+    $s \rightsquigarrow s$, it is easy to verify that
+    the procedure finds the trail in \textsf{path}. And because it is the only trail, it is lexically smallest.
+
+    Suppose the procedure in Algorithm~\ref{alg:hierholzer-dfs} finds the lexically smallest Euler trail for $G$. We add a cycle $(u, x, \cdots, y, u)$ to $G$ to get $G'$. (It is possible that the cycle has only one vertex other than $u$, that is, $x = y$.)
+    When DFS($u$) is executed, the while-loop on Line~\ref{algln:hierholzer-dfs-while} will now execute one more iteration, and recursively calls DFS($u$), DFS($x$), $\cdots$, DFS($y$), DFS($u$), $\cdots$.
+    The Eueler trail for $G$, $P = \cdots, u, \cdots$, now expands to 
+    $P' = \cdots, u, x, \cdots, y, u, \cdots$.
+    $P'$ is an Euler trail of $G'$.
+
+    For any other cycle $u \rightsquigarrow u$ in $G$, if it is lexically smaller than $(u, x, \cdots, y, u)$,
+    it will be called in an early iteration of the while-loop prioer to DFS($x$) is called. 
+    So, this cycle appears before $(u, x, \cdots, y, u)$ in $P'$.
+    If it is lexically larger than $(u, x, \cdots, y, u)$, it will be called after DFS($x$), so it appears after $(u, x, \cdots, y, u)$ in $P'$.
+    The way the new cycle $(u, x, \cdots, y, u)$ is added to $P$ ensures that $P'$ is the lexically smallest Euler trail of $G'$, since $P$ is lexically smallest.
+\end{proof}
+
+
+
+\section{Shortest paths}
+\label{sec:shortest-paths}
+
+The \href{https://leetcode.com/problems/path-with-minimum-effort/description/}{Path with Minimum Effort}
+is a variant of shortest path problem, in which the weight of a path is defined as the maximum edge weight
+of all edges on that path.
+
+\begin{problem}[Path with Minimum Effort]
+    Given a 2D array $a_{m\times n}$ representing heights of coordinates, we want to travel from the top left $(0, 0)$ coordinate to the bottom right $(m-1, n-1)$. Each step we can move up, down, left, or right to a neighboring position. We want to find a route that requires minimum effort. A route's effort is the maximum absolute height difference between two consecutive cells on that route.
+\end{problem}
+
+It's intuitive to model this problem as a graph problem. Each coordinate is represented by a vertex. An edge is put between any two neighboring vertices.
+So, the graph consists of $mn$ vertices and $2mn-m-n$ undirected edges. 
+The weight of the edge connecting coordinate $(i, j)$ and $(k, l)$ is $|a[i][j]-a[k][l]|$ 
+($|i-k|+|j-l|=1$). Edge weights are nonnegative.
+
+This is a typical minimization problem with an implied range, so the binary search approach can be applied.
+For more details on binary search, see Chapter~\ref{ch:bs} which is dedicated to binary search.
+Say the answer to this problem is $Z$. And we require the effort to be at most $z$. If $z<Z$, we can get to the destination from the source. If $z \ge Z$, we can.
+So, we binary search a range for $Z$, which is equivalent to finding the first occurrence of 1 in the array
+$[0, \cdots, 0, 1, \cdots, 1]$.
+
+Algorithm~\ref{alg:min-effort-path-bs} gives a high-level solution to this problem.
+The details of constructing the graph and checking connectivity using DFS are left out. They are trivial.
+
+\begin{algorithm}[tb]
+    \DontPrintSemicolon
+    {\bf MinEffortPath-BinarySearch}($a_{m \times n}$)
+    \BlankLine
+    $l, h \leftarrow$ find the min and max of all edge weights\;\label{algln:min-effort-path-bs-find-ranges}
+    \While{$l < h$}{
+        $w \leftarrow \lfloor \frac{l+h}{2} \rfloor$\;
+        $G \leftarrow$ create the graph by only keeping edges whose weight is $\le w$\;\label{algln:min-effort-path-bs-create-graph}
+        Run DFS on $G$ starting from vertex $(0, 0)$\;\label{algln:min-effort-path-bs-dfs}
+        \lIf{Vertex $(m-1, n-1)$ can be reached}{$h \leftarrow w$}
+        \lElse{$l \leftarrow w+1$}
+    }
+    \Return $l$\;
+    \caption{Binary search approach to the min effort path problem.}
+    \label{alg:min-effort-path-bs}
+\end{algorithm}
+
+\paragraph{Run time analysis}
+Line~\ref{algln:min-effort-path-bs-find-ranges} of Algorithm~\ref{alg:min-effort-path-bs}
+needs to check all $2mn-m-n$ edges to find the min and max.
+The graph created on Line~\ref{algln:min-effort-path-bs-create-graph} always has $mn$ vertices and $\le 2mn-m-n$ edges. So, it takes $\Theta(mn)$ time to create each graph.
+Connectivity checking by DFS takes time $\Theta(mn)$.
+If the max edge weight is $W$, the total running time is $\Theta(mn \log W)$.
+
+\paragraph{Space complexity}
+Storing a graph with $\Theta(mn)$ vertices and edges requires $\Theta(mn)$ space. The memory can be reused.
+DFS has recursion depth $O(mn)$. So, the total extra space required by Algorithm~\ref{alg:min-effort-path-bs}
+is $O(mn)$.
+
+Let us solve this problem in the graph algorithmic way.
+Let $S$ be the set of vertices that can be reached with max effort $w$.
+We increase $w$ and thus grow $S$ until vertex $(m-1, n-1)$ is in $S$.
+Initially, $w=0$ and $S = \{(0, 0)\}$, because we start from vertex $(0, 0)$.
+We keep all vertices connected to vertices in $S$ and every time, we take the vertex that can be reached from $S$ with minimum effort, and add it to $S$.
+So, we keep these vertices in a min priority queue.
+The idea is similar to Dijkstra's algorithm for shortest path, or Prim's MST algorithm.
+
+Algorithm~\ref{alg:min-effort-path-dijkstra-prim} details this approach.
+Note that it is possible that the priority queue contains vertex $(i, j)$ multiple times, possibly with different weights.
+For example, it is enqueued when $(i-1, j)$ is committed to $S$, and enqueued again when $(i+1, j)$ is committd to $S$.
+If we want to avoid this, we need to test is the priority queue contains certain element and use the DecreaseKey operation. There are two problems here. 
+First, membership testing is not partly of the priority queue interface. So, we need an accompanying boolean array to store whether a veretex is in the priority queue.
+Second, the priority queue implementation in C++ STL and java.util don't have the DecreaseKey operation.
+For these reasons, we'd rather have some duplicates in the priority queue.
+Since any vertex can be added to $q$ at most four times, the problem of have duplicates is not too bad.
+
+\begin{algorithm}[tb]
+    \SetKw{KwAnd}{and}
+    \DontPrintSemicolon
+    {\bf MinEffortPath}($a_{m \times n}$)
+    \BlankLine
+    $S \leftarrow \{(0, 0)\}$\;
+    $w \leftarrow 0$\;
+    $q \leftarrow $ Initialize a min PQ\;
+    $q.\mathrm{enqueue}(|a[0][1] - a[0][0]|, 0, 1)$\;
+    $q.\mathrm{enqueue}(|a[1][0] - a[0][0]|, 1, 0)$\;
+    \While{$(m-1, n-1) \notin S$}{
+        $(w', i, j) \leftarrow q.\mathrm{ExtractMin}()$\;
+        \If{$(i, j) \notin S$}{
+            $w \leftarrow \max(w, w')$\;
+            $S \leftarrow S \cup \{(i, j)\}$\;
+            \If{$(i+1, j)$ is valid \KwAnd $(i+1, j) \notin S$}{
+                $q.\mathrm{enqueue}(|a[i+1][j]-a[i][j]|, i+1, j)$
+            }
+            \tcp{do the same for $(i-1, j)$, $(i, j+1)$, and $(i, j-1)$}
+        }
+    }
+    \Return $w$\;
+    \caption{Variant of Dijkstra's shortest path algorithm to the min effort path problem.}
+    \label{alg:min-effort-path-dijkstra-prim}
+\end{algorithm}
+
+\paragraph{Time and space complexity}
+Using a hash set, adding a member takes $O(1)$ time in the average case. We pay attention to operations on the priority queue.
+Every vertex is added to the priority queue at most four times, and thus removed no more than four times.
+The priority queue contains at most $4mn$ elements.
+The while loop executes $O(mn)$ times.
+So, the total running time is $O(N \log(N))$ in the average case, where $N=mn$.
+$O(mn)$ extra space is used in $S$ and $q$.
+
+
+
+\section{Hamiltonian path and the traveling salesman problem}
+\label{sec:hamiltonian-path-tsp}
+
+\begin{problem}[Shortest Path Visiting All Nodes]
+    Given a connected graph, find the length of the shortest path that visits every vertex.
+    It is allowed to revisit vertices and use an edge multiple times.
+\end{problem}
+
+The \href{https://leetcode.com/problems/shortest-path-visiting-all-nodes/description/}{Shortest Path Visiting All Nodes} 
+problem is related to the Hamiltonian path and the traveling salesman problem.

@@ -1,0 +1,506 @@
+\chapter{Monotonic stack}
+\label{ch:mono-stack}
+
+A monotonic stack is a stack that is, from bottom to top, monotonically increasing or decreasing.
+When we iterate through a container, if we push and pop the elements to and from a stack in the following manner---while the stack is not empty and the current element is greater than the top of the stack, pop stack; push the current element to stack---the stack will contain monotonically decreasing elements from bottom to top.
+
+We can deduce some facts about the original container from the state of the monotonic stack. For example,
+if $b$ is on top of $a$ on the stack, then all elements between $a$ and $b$ in the original container are $\le a$.
+Because if otherwise, $a$ would have been popped out of the stack when $b$ joined the stack.
+
+The monotonic stack data structure is very useful.
+\href{https://leetcode.com/tag/monotonic-stack/}{Here}
+is a list of Leetcode problems that can be solved using monotonic stack.
+Some problems are discussed in the following sections in this chapter.
+Note that there are usually more than one approach to solve a given problem.
+
+\section{Next greater element}
+\label{sec:next-greater-element}
+In a container that can be iterated, the next greater element of an element is the first that is greater than that
+element in the iterator's order.
+We use concrete objects, arrays of numbers, in this chapter. This specialization allows for simpler notation and
+can be generalized easily.
+
+Computing the next greater for a particular element is straightforward. However, to compute the next greater for several
+elements, or the entire array, we should avoid repeating the procedure for each element, which in the case of computing
+the next greater for the entire array, uses $O(n^2)$ time.
+
+Ideally, we would like to get the next greater for the entire array with a single traversal of the array.
+To this end, we keep elements of the array in a monotonically decreasing (from bottom to top) stack.
+If $a_j$ is popped out during iteration $i$, $a_i$ is $a_j$'s next greater element. We say $a_i$ pops out $a_j$
+because $a_i$ is pushed to the stack during the same iteration when $a_j$ is popped out.
+In other words, every element is popped out by its next greater element, if it has one. (If it does not, it stays in the stack till the end.)
+
+\begin{problem}[Next Greater Element]
+We formally define and solve one variant of the next greater number problem.
+Let $a[0 \cdots n-1]$ be an array. For $i = 0, \cdots, n-1$, find the \emph{index} of the next greater number of 
+$a_i$. If $a_j$ does not have a next greater number in $a$, let it be $-1$. Return an array that contains
+the index of the next greater number for every element of $a$.
+The Leetcode problems \href{https://leetcode.com/problems/next-greater-element-i/description/}{Next Greater Element 1}
+and \href{https://leetcode.com/problems/next-greater-element-ii/description/}{Next Greater Element 2}
+are variations of this problem.
+\end{problem}
+
+The algorithm that uses monotonic stack to solve the next greater number problem is given in 
+Algorithm~\ref{alg:next-greater-mono-stack}.
+
+\begin{algorithm}[tb]
+    \DontPrintSemicolon
+    \SetKw{And}{and}
+    {\bf NextGreater}($a[0 \cdots n-1]$)
+    \BlankLine
+    Initialize $p$ to be array of length $n$ containing all $-1$\;
+    Let $s$ be an empty stack\;
+    \For{$i \leftarrow 0$ \KwTo $n-1$}{
+        \While{$s$ is not empty \And $a_i > a[s.\mathrm{top}()]$}{
+            $j \leftarrow s$.top()\;
+            $p_j \leftarrow i$\;
+        }
+        $s$.push($i$)\;
+    }
+    \Return $p$\;
+    \caption{Monotonic stack algorithm that finds the index of the next greater element of all elements in an array in one pass.\label{alg:next-greater-mono-stack}}
+\end{algorithm}
+
+\paragraph{Time and space complexity}
+Every element of $a$ is pushed to the stack exactly once and popped out at most once. So, the total running time
+of Algorithm~\ref{alg:next-greater-mono-stack} is $\Theta(n)$.
+It uses $\Theta(n)$ extra space in the stack.
+
+The next greater number problem is a subproblem in many problems.
+For example, the 132 pattern problem (Section~\ref{sec:132-pattern})
+and the \href{https://leetcode.com/problems/find-the-winner-of-an-array-game/description/}{Find the Winner of an Array Game} problem (Section~\ref{sec:find-winner-of-array-game}).
+
+
+
+\section{132 pattern}
+\label{sec:132-pattern}
+
+\begin{problem}[132 Pattern]
+\label{prob:132-pattern}
+A \href{https://leetcode.com/problems/132-pattern/description/}{132 pattern} in a sequence $S$ is a subsequence
+$(S_i, S_j, S_k)$ such that $i < j < k$ and $S_i < S_k < S_j$.
+Given an array of numbers, can we tell if it contains a 132 pattern?
+\end{problem}
+
+This problem is quite difficult despite appearing easy at first glance.
+No common technique can be easily applied. For example, if we try to use divide and conquer, for the given input,
+we recursively work on the equal-sized left and right subarrays.
+Then, we still need to solve the cases of (1) $a_i$ and $a_j$ are in the left subarray, $a_k$ is in the right subarray, and 
+(2) $a_i$ is in the left subarray, $a_j$ and $a_k$ are in the right subarray.
+Case (2) has an easy $\Theta(n)$ time solution: compute min of the left subarray and the prefix max of the right subarray.
+However, Case (1) is still difficult to solve in $\Theta(n)$ time.
+
+For input array $a[0 \cdots n-1]$,
+if $a_k$'s previous greater element is $a_j$ ($j < k$), then there is a 132 pattern $(a_i, a_j, a_k)$ for some $i < j$ 
+if and only if prefix min of $a[0 \cdots j-1] < a_k$.
+We've found the next (previous) greater number as a subproblem.
+We simply traverse the array in reverse order.
+Based on this idea, Algorithm~\ref{alg:132-pattern-mono-stack} solves the 132 pattern problem.
+
+\begin{algorithm}[tb]
+    \DontPrintSemicolon
+    \SetKw{DownTo}{downto}
+    \SetKw{KwAnd}{and}
+    {\bf 132Pattern}($a[0\cdots n-1]$)
+    \BlankLine
+    Compute the prefix min of $a$ into array $p[0\cdots n-1]$\;
+    Let $s$ be an empty stack\;
+    \For{$j \leftarrow n-1$ \DownTo $1$}{
+        \While{$s$ is not empty \KwAnd $a_j > s.\mathrm{top}()$}{
+            $c \leftarrow s$.pop()\;
+            \lIf{$c > p_{j-1}$}{\Return TRUE}
+        }
+        $s$.push($a_j$)\;
+    }
+    \Return FALSE\;
+    \caption{The algorithm for determining the existence of a 132 pattern in a array that uses monotonic stack.}
+    \label{alg:132-pattern-mono-stack}
+\end{algorithm}
+
+\begin{proposition}
+    The procedure of Algorithm~\ref{alg:132-pattern-mono-stack} returns TRUE if and only if there exists a 132 pattern in the input array $a$.
+\end{proposition}
+\begin{proof}
+    Suppose $(a_i, a_j, a_k)$ is a 132 pattern. Let $a_m$ be $a_k$'s previous greater. We have $j \le m < k$
+    and $a_m > a_k$.
+    If the procedure returns before reaching iteration $m$, it must have returned TRUE.
+    Otherwise, $a_k$ is popped out of the stack during iteration $m$.
+    Because the prefix min is monotonically decreasing, $p[m-1] \le p[j-1] < a_k$.
+    The procedure returns TRUE in this iteration.
+
+    Conversely, if the procedure returns TRUE, say during iteration $j$, when $a_k$ was popped out of the stack.
+    Let $a_i$ be the prefix min of $a[0 \cdots j-1]$. We have $a_i < a_k < a_j$ and $i < j < k$.
+    So, $(a_i, a_j, a_k)$ is a 132 pattern.
+\end{proof}
+
+It's less intuitive but Algorithm~\ref{alg:132-pattern-mono-stack-no-prefix-min} solves the 132 pattern problem without using the prefix min.
+
+\begin{algorithm}[tb]
+    \DontPrintSemicolon
+    \SetKw{DownTo}{downto}
+    \SetKw{KwAnd}{and}
+    {\bf 132Pattern}($a[0\cdots n-1]$)
+    \BlankLine
+    Let $s$ be an empty stack\;
+    $c \leftarrow -\infty$\;
+    \For{$i \leftarrow n-1$ \DownTo $0$}{
+        \lIf{$a_i < c$}{\Return TRUE}\label{algln:132-pattern-mono-stack-no-prefix-min-return-true}
+        \While{$s$ is not empty \KwAnd $a_i > s.\mathrm{top}()$}{
+            $c \leftarrow s$.pop()\;
+        }
+        $s$.push($a_i$)\;
+    }
+    \Return FALSE\;
+    \caption{Monotonic stack-based algorithm for the 132 pattern problem without using prefix min.}
+    \label{alg:132-pattern-mono-stack-no-prefix-min}
+\end{algorithm}
+
+\begin{proposition}
+    The procedure of Algorithm~\ref{alg:132-pattern-mono-stack-no-prefix-min} returns TRUE if and only if there exists a 132 pattern in the input array $a$.
+\end{proposition}
+\begin{proof}
+    Suppose $(a_i, a_j, a_k)$ is a 132 pattern. Without loss of generality, let $a_j$ be $a_k$'s previous greater
+    element in the array. Because if not, say $a_k$'s previous greater is $a_{j'}$, we have $j \le j' < k$ and
+    $a_k < a_{j'}$. So $(a_i, a_{j'}, a_k)$ is also a 132 pattern.
+
+    If the procedure returns before reaching iteration $i$, it must have returned TRUE.
+    Suppose the execution reaches iteration $i$, upon entering iteration $i$, $c \ge a_k > a_i$.
+    The rest of this paragraph proves this assertion.
+    During iteration $j$, $a_j$ was pushed to the stack and $a_k$ was popped out ($a_j$ popped out $a_k$ because 
+    it is the previous greater of $a_k$). So, in this iteration, $c$ was set to some value $\ge a_k$.
+    If in a later iteration, $c$ is set to a value that is $< a_k$, say, $c$ was first set to $a_m$ and 
+    $a_m < a_k$. Then, in iteration $m$, the if-test on Line~\ref{algln:132-pattern-mono-stack-no-prefix-min-return-true}
+    evaluates to TRUE because $a_m < a_k \le c$, and the procedure should have already returned in this 
+    iteration---before reaching iteration $i$.
+
+    In iteration $i$, the if-test on Line~\ref{algln:132-pattern-mono-stack-no-prefix-min-return-true}
+    evaluates to TRUE and the procedure returns TRUE.
+
+    Conversely,
+    if the procedure returns TRUE, say in iteration $i$. Suppose at this time, $c$ stores the value of $a_k$.
+    We have $a_i < a_k$. $a_k$'s value was stored in the variable $c$ when it was popped out of the stack.
+    Suppose it was popped out by $a_j$, we have $a_k < a_j$.
+    The time $a_k$ was pushed to the stack proceeds when $a_j$ was pushed to stack, which proceeds iteration $i$.
+    So, $i < j < k$. Thus, $(a_i, a_j, a_k)$ is a 132 pattern.
+\end{proof}
+
+\paragraph{Time and space complexity}
+Both Algorithms~\ref{alg:132-pattern-mono-stack} and \ref{alg:132-pattern-mono-stack-no-prefix-min}
+run in $\Theta(n)$ time and uses $\Theta(n)$ extra space.
+Algorithm~\ref{alg:132-pattern-mono-stack} uses one more pass to compute the prefix min and needs more space
+to store the prefix min array.
+
+
+
+\section{Find the winner of an array game}
+\label{sec:find-winner-of-array-game}
+\begin{problem}[Find the Winner of an Array Game]
+    Given an integer array $a[0\cdots n-1]$ of distinct positive integers and an integer $k$, we play the following game.
+    Each round we remove the first two elements of $a$, $a[0]$ and $a[1]$. The larger one is the winner, the smaller one is the loser.
+    We insert the winner back to the front of $a$, and the loser to the back of $a$.
+    When an integer wins $k$ consecutive rounds, the game is over and it is the winner.
+    We are asked to find the winner.
+\end{problem}
+
+We look at two examples to understand the game.
+In the first example, $a = [2, 1, 3, 5, 4, 6, 7]$ and $k = 2$.
+In Round 1, the winner is 2 and $a$ becomes $[2, 3, 5, 4, 6, 7, 1]$ after Round 1.
+In Round 2, the winner is 3 and $a$ becomes $[3, 5, 4, 6, 7, 1, 2]$ after Round 2.
+In Round 3, the winner is 5 and $a$ becomes $[5, 4, 6, 7, 1, 2, 3]$ after Round 3.
+In Round 4, the winner is 5 again, and 5 wins the game.
+In the second example, $a = [3, 2, 1]$ and $k = 100$. 3 will win the first 100 rounds and is the winner.
+
+We first notice that once the max element of $a$ enters the game, it will win until the end of the game, and is the ultimate winner.
+So, the game will END.
+Let us simulate the game.
+Algorithm~\ref{alg:find-winner-of-game-simulate} simulates the game, but ends as soon as the max element is seen.
+
+\begin{algorithm}[tb]
+    \SetKwData{KwStreak}{streak}
+    \SetKwData{KwWinner}{winner}
+    \DontPrintSemicolon
+    {\bf WinnerOfGame}($a[0 \cdots n-1]$, $k$)
+    \BlankLine
+    $m \leftarrow a.\max()$\;
+    Let $q$ be a deque and add all of $a$ to it in order\;
+    $\KwWinner \leftarrow -1$\;
+    $\KwStreak \leftarrow 0$\tcp*{winner's winning streak}
+    \While{$q.\mathrm{front}() \ne m$}{
+        $x \leftarrow q.\mathrm{popfront}()$\;
+        $y \leftarrow q.\mathrm{popfront}()$\;
+        \lIf{$x < y$}{Swap $x$ and $y$}
+        \If{$\KwWinner = x$}{
+            $\KwStreak \leftarrow \KwStreak + 1$\;
+        }
+        \Else{
+            $\KwWinner \leftarrow x$\;
+            $\KwStreak \leftarrow 1$\;
+        }
+        \lIf{$\KwStreak = k$}{\Return \KwWinner}
+        $q.\mathrm{pushfront}(x)$\;
+        $q.\mathrm{pushback}(y)$\;
+    }
+    \Return $m$\;
+    \caption{Finding the winner of the game by playing the game.}
+    \label{alg:find-winner-of-game-simulate}
+\end{algorithm}
+
+Often times, problems like this---playing a game with specified rules---can be solved without actually simulating the process of playing the game.
+In fact, sometimes there is no way of simulating the game without advanced techniques.
+
+In this problem, the winner must either come before the max of $a$, or it is the max.
+If $a_i$ is the winner and it's not the max, let us analyze the conditions it must satisfy.
+Let $a_j$ be the next greater element of $a_i$ and let $p[0\cdots n-1]$ be the prefix max of $a$.
+For $a_i$ to be the winner, it must first enter the game and win one round. That means $a_i > p[i-1]$.
+It must win the next $k-1$ rounds, which means that $a_i > a_{i+1}, \cdots, a_{i+k-1}$.
+The first $a_i$ that satisfies this condition is the winner of the game.
+
+Algorithm~\ref{alg:find-winner-of-game-mono-stack} gives the solution to the Find the Winner of an Array Game problem based on the idea of the next greater element.
+It is implemented with monotonic stack.
+Some details to note. We calculate the argmax, prefix max, and carry out the main traversal in one pass of the array $a$.
+To avoid the need to differentiate 0 from the rest of indices, we define $p[i]$ to be the max of the subarray $a[0 \cdots i-1]$.
+We still need to treat the cases of $i = 0$ and $i > 0$ separately, as in Lines~\ref{algln:find-winner-of-game-mono-stack-0} and \ref{algln:find-winner-of-game-mono-stack-greater-0}.
+Anything that comes after the max will not be returned as the winner because it doesn't satisfy the prefix max condition.
+
+\begin{algorithm}[tb]
+    \SetKw{KwAnd}{and}
+    \SetKwData{KwArgmax}{argmax}
+    \DontPrintSemicolon
+    {\bf WinnerOfGame}($a[0 \cdots n-1]$, $k$)
+    \BlankLine
+    $\KwArgmax \leftarrow 0$\;
+    Let $p$ be an empty array of size $n+1$, initialized to 0\tcp*{prefix max}
+    Let $s$ be an empty stack\;
+    \For{$j \leftarrow 0$ \KwTo $n-1$}{
+        Update $\KwArgmax$ with $a_j$\;
+        $p_{j+1} \leftarrow \max(a_j, p_j)$\;
+        \While{$s$ is not empty \KwAnd $a_j > a[s.\mathrm{top}()]$}{
+            $i \leftarrow s.\mathrm{pop}()$\tcp*{$a_j$ is $a_i$'s next greater}
+            \lIf{$i = 0$ \KwAnd $j-i-1 \ge k$}{\Return $a_0$}\label{algln:find-winner-of-game-mono-stack-0}
+            \lIf{$i > 0$ \KwAnd $a_i > p_i$ \KwAnd $j-i \ge k$}{\Return $a_i$}\label{algln:find-winner-of-game-mono-stack-greater-0}
+        }
+        $s.\mathrm{push}(j)$\;
+    }
+    \Return $a[\KwArgmax]$\;
+    \caption{Finding the winner of the game using the idea of next greater element.}
+    \label{alg:find-winner-of-game-mono-stack}
+\end{algorithm}
+
+We notice some characteristics of this game.
+After each round of the game, the next element enters the next round. For example, $a_2$ will be compared to the winner of $a_0$ and $a_1$ in Round 2,
+$a_3$ will be compared to the largest of $a[0 \cdots 2]$ in Round 3.
+A loser will be moved to after the max, so it will never matter again, because we know the winner as soon as we see the max.
+So, we can actually simulate the game without moving things around, and without using ectra space.
+Algorithm~\ref{alg:find-winner-of-game-opt} gives the details.
+
+\begin{algorithm}[tb]
+    \SetKw{KwOr}{or}
+    \SetKwData{KwStreak}{streak}
+    \SetKwData{KwWinner}{winner}
+    \DontPrintSemicolon
+    {\bf WinnerOfGame}($a[0 \cdots n-1]$, $k$)
+    \BlankLine
+    $m \leftarrow a.\mathrm{argmax}()$\;
+    $\KwWinner \leftarrow a_0$\;
+    $\KwStreak \leftarrow 0$\;
+    \For{$i \leftarrow 1$ \KwTo $n-1$}{
+        \If{$\KwWinner > a_i$}{
+            $\KwStreak \leftarrow \KwStreak + 1$\;
+        }
+        \Else{
+            $\KwWinner \leftarrow a_i$\;
+            $\KwStreak \leftarrow 1$\;
+        }
+        \lIf{$\KwStreak \ge k$ \KwOr $i = m$}{\Return \KwWinner}
+    }
+    \caption{Finding the winner of the game with constant extra space.}
+    \label{alg:find-winner-of-game-opt}
+\end{algorithm}
+
+\paragraph{Time and space complexity}
+We analyze the complexity of Algorithms~\ref{alg:find-winner-of-game-simulate},
+\ref{alg:find-winner-of-game-mono-stack}, and \ref{alg:find-winner-of-game-opt} together.
+Algorithm~\ref{alg:find-winner-of-game-simulate} runs in time proportional to argmax of $a$. 
+So, it's running time is $\Theta(n)$. It uses $\Theta(n)$ extra space in the deque.
+Algorithm~\ref{alg:find-winner-of-game-mono-stack} runs in $\Theta(n)$ time, like other monotonic stack-based algorithms, because every element can be popped out of the stack at most once, and associated with each pop are finite constant-time operations. 
+It uses $\Theta(n)$ extra space in the prefix max array and the monotonic stack.
+Algorithm~\ref{alg:find-winner-of-game-opt} runs in $\Theta(n)$ time and uses $\Theta(1)$ extra space.
+
+
+
+\section{Trapping rain water}
+\begin{problem}[Trapping Rain Water]
+\label{prob:trapping-rain-water}
+In an island with mountains and valleys, described by an elevation map, after a rain with infinite amount
+of water, the volume of water trapped in the region is a determined by the elevation map.
+The \href{https://leetcode.com/problems/trapping-rain-water/description/}{Trapping Rain Water} problem
+asks for the amount of water trapped in this situation, in the one-dimensional, discrete version of the elevation map
+given in an array. It is best described graphically, as in Figure~\ref{fig:problem-trap-rain-water}.
+\end{problem}
+
+\begin{figure}
+    \centering
+    % TODO: create the graphical illustration in tikz
+    \includegraphics{graphics/lc-42-trapping-rain-water.png}
+    \caption{The trapping rain water problem for the height map described by the input array $[0, 1, 0, 2, 1, 0, 1, 3, 2, 1, 2, 1]$. The height at a given index is represented by the black bar. The width of each bin is 1. The blue regions represent water trapped. So, the answer to this particular problem is 6.}
+    \label{fig:problem-trap-rain-water}
+\end{figure}
+
+We simulate the process of filling the histogram.
+For one index, water is filled to a level determined by its previous greater element and its next greater element, 
+whichever is lower. If its previous greater element has a previous greater element, and its next greater element
+has a next greater element, water level at that index will increase further and is determined by the new bounds.
+The water level at a index is potentially increased when we find its previous greater element, and potentially 
+increased again when we find the previous greater element of its previous greater element.
+This hints on the use of a monotonic stack. Such a solution is given in
+Algorithm~\ref{alg:trap-rain-water-mono-stack}.
+To prove the correctness of Algorithm~\ref{alg:trap-rain-water-mono-stack} is difficult.
+We don't go beyond the intuitive argument.
+
+\begin{algorithm}[tb]
+    \DontPrintSemicolon
+    \SetKw{And}{and}
+    {\bf TrapRainWater}($h[0 \cdots n-1]$)
+    \BlankLine
+    $w \leftarrow 0$\;
+    Let $s$ be an empty stack\;
+    \For{$i \leftarrow 0$ \KwTo $n-1$}{
+        \While{$s$ is not empty \And $a_i > a[s.\mathrm{top}()]$}{
+            $j \leftarrow s$.pop() \tcp*{$a_i$ is $a_j$'s next greater}
+            \If{$s$ is not empty}{
+                $k \leftarrow s$.top() \tcp*{$a_k$ is $a_j$'s previous greater or equal}
+                $w \leftarrow w + [\min(a_i, a_k) - a_j](i-k-1)$\;
+            }
+        }
+        $s$.push($i$)\;
+    }
+    \Return $w$
+    \caption{Trapping rain water algorithm that uses monotonic stack.}
+    \label{alg:trap-rain-water-mono-stack}
+\end{algorithm}
+
+\paragraph{Time and space complexity}
+Like a typical monotonic stack-based solution, Algorithm~\ref{alg:trap-rain-water-mono-stack} runs in $\Theta(n)$ time
+and uses $\Theta(n)$ extra space.
+
+The process of increasing the water level at one index is one in which the series of previous greater elements
+and the series of the next greater elements are found. For example, $h_{i_1}$'s next greater element is
+$h_{i_2}$, $h_{i_2}$'s next greater element is $h_{i_3}$, etc.
+These processes comes to an end---for a given index---at the prefix max and suffix max of that index.
+
+In fact, we can think about the final water level at one index without simulating the water-filling process.
+The final water level at $h_i$ is equal to the smaller of prefix max and suffix max of index $i$. That is,
+\begin{equation*}
+    h'_i = \min(\max(h[0\cdots i]), \max(h[i\cdots n-1])).
+\end{equation*}
+We thus arrived at a simpler solution in Algorithm~\ref{alg:trap-rain-water-prefix-suffix-max}.
+The correctness can be seen directly with the above argument.
+
+\begin{algorithm}[tb]
+    \DontPrintSemicolon
+    {\bf TrapRainWater}($h[0 \cdots n-1]$)
+    \BlankLine
+    Compute the prefix max of $h$ into array $p[0 \cdots n-1]$\;
+    Compute the suffix max of $h$ into array $s[0 \cdots n-1]$\;
+    $w \leftarrow 0$\;
+    \For{$i \leftarrow 0$ \KwTo $n-1$}{\label{algln:alg:trap-rain-water-prefix-suffix-max-for-start}
+        $w \leftarrow w + \min(p_i, s_i) - h_i$\;
+    }\label{algln:alg:trap-rain-water-prefix-suffix-max-for-end}
+    \Return $w$\;
+    \caption{Trapping rain water algorithm that uses precomputed prefix max and suffix max.}
+    \label{alg:trap-rain-water-prefix-suffix-max}
+\end{algorithm}
+
+\paragraph{Time and space complexity}
+Algorithm~\ref{alg:trap-rain-water-prefix-suffix-max} uses $\Theta(n)$ extra space to store the prefix max and suffix
+max. It's running time is $\Theta(n)$.
+The algorithm uses two arrays to store the prefix max and suffix max respectively.
+It can be easily optimized to use only one extra array to store the suffix max; the prefix max is computed on the fly
+in the for-loop on Lines~\ref{algln:alg:trap-rain-water-prefix-suffix-max-for-start}--\ref{algln:alg:trap-rain-water-prefix-suffix-max-for-end}. It doesn't change the $\Theta(n)$
+space complexity though.
+
+To further improve on the space usage, we find a max of $h$ by traversing $h$. Say, $h_k$ is a maximum value.
+We know that the suffix max for each of $h_0, \cdots, h_{k-1}$ is $h_k$, and that the prefix max for each of
+$h_{k}, \cdots, h_{n-1}$ is $h_k$, too.
+We then work on the left subarray $h[0\cdots k-1]$ from left to right, and the right subarray $h[k\cdots n-1]$ from right to left, using our improved
+version of Algorithm~\ref{alg:trap-rain-water-prefix-suffix-max}.
+$\Theta(n)$ time and $\Theta(1)$ space is achieved with this final improvement.
+The space-optimized algorithm is given in Algorithm~\ref{alg:trap-rain-water-prefix-suffix-max-optimized}.
+
+\begin{algorithm}[tb]
+    \DontPrintSemicolon
+    \SetKw{KwDownTo}{downto}
+    \SetKwData{LeftMax}{leftMax}
+    \SetKwData{RightMax}{rightMax}
+    {\bf TrapRainWater}($h[0 \cdots n-1]$)
+    \BlankLine
+    $k \leftarrow $ index max of $h$\;
+    \LeftMax $\leftarrow 0$\;
+    \For{$p \leftarrow 0$ \KwTo $k-1$}{
+        \lIf{$h_p > \LeftMax$}{\LeftMax $\leftarrow h_p$}
+        \lElse{$w \leftarrow w + \LeftMax - h_p$}
+    }
+    \RightMax $\leftarrow 0$\;
+    \For{$q \leftarrow n-1$ \KwDownTo $k$}{
+        \lIf{$h_q > \RightMax$}{\RightMax $\leftarrow h_q$}
+        \lElse{$w \leftarrow w + \RightMax - h_q$}
+    }
+    \KwRet{$w$}
+    \caption{Space-optimized trapping rain water algorithm based on the precomputed prefix and suffix max approach in Algorithm~\ref{alg:trap-rain-water-prefix-suffix-max}.}
+    \label{alg:trap-rain-water-prefix-suffix-max-optimized}
+\end{algorithm}
+
+Algorithm~\ref{alg:trap-rain-water-prefix-suffix-max-optimized} is asymptotically efficient in both running time and memory
+usage. However, it traverses the array twice---the first only to find the index max of the array.
+Can we achieve the same without explicitly finding the index max, thus saving one pass?
+Note in Algorithm~\ref{alg:trap-rain-water-prefix-suffix-max-optimized} that
+we move two pointers from both ends to the max index, but the order in which they move doesn't matter.
+The key is that they move \emph{toward} the max index.
+
+Suppose we put two pointers at two ends and move them (in opposite directions) in the following way:
+at every step, the one pointing to the smaller element is moved.
+Initially, both pointers move toward the max index.
+If one pointer arrives at the max index first, it will stay and the other will move \emph{toward} it.
+This means that, we don't need to find the max index explicitly to move the pointers toward it.
+If there are more than one max index, both pointers will arrive at one max index at certain point 
+(the left pointer at the smallest index max and the right pointer at the largest index max).
+After that we can break the tie arbitrarily---the moving pointer will still be moving toward a max index.
+
+This one-pass two-pointer solution is given in Algorithm~\ref{alg:trap-rain-water-two-pointer}.
+It has the same asymptotic time and space as those of Algorithm~\ref{alg:trap-rain-water-prefix-suffix-max-optimized}---$\Theta(n)$ time and constant space.
+
+\begin{algorithm}[tb]
+    \DontPrintSemicolon
+    \SetKwData{LeftMax}{leftMax}
+    \SetKwData{RightMax}{rightMax}
+    {\bf TrapRainWater}($h[0 \cdots n-1]$)
+    \BlankLine
+    $p \leftarrow 0$\;
+    $q \leftarrow n-1$\;
+    \LeftMax $\leftarrow 0$\;
+    \RightMax $\leftarrow 0$\;
+    $w \leftarrow 0$\;
+    \While{$p < q$}{
+        \If{$h_p \le h_q$}{
+            \lIf{$h_p > \LeftMax$}{\LeftMax $\leftarrow h_p$}
+            \lElse{$w \leftarrow w + \LeftMax - h_p$}
+            $p \leftarrow p + 1$\;
+        }
+        \Else{
+            \lIf{$h_q > \RightMax$}{\RightMax $\leftarrow h_q$}
+            \lElse{$w \leftarrow w + \RightMax - h_q$}
+            $q \leftarrow q - 1$\;
+        }
+    }
+    \Return $w$
+    \caption{Two-pointer algorithm for the trapping rain water problem.}
+    \label{alg:trap-rain-water-two-pointer}
+\end{algorithm}
+
+In summary, the trapping rain water problem is solved by two methods. The monotonic stack solution thinks about the
+process of filling water into the histogram.
+The other approach considers only the final state (water level) at each index.
+In the latter approach, we optimized the extra space usage from $\Theta(n)$ to $\Theta(1)$. We further optimized
+the two-pass algorithm to a one-pass algorithm.
+The last optimization is not intuitive and takes some insight to come up with.

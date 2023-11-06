@@ -1,0 +1,330 @@
+\chapter{Binary search}
+\label{ch:bs}
+
+Given a sorted array, binary search finds a member with the specified value in $\Theta(\log n)$ time, where $n$ is the length of the array.
+In one specialization of the problem, the input array contains only 0 and 1. That is, it has the form $[0, \cdots, 0, 1, \cdots, 1]$ of $m$ 0s followed by $n-m$ 1s, where $0 \le m \le n$.
+We search for the last occurrence of 0, or the first occurrence of 1. The results of the two differ by 1.
+
+This specialization of the binary search problem turns out to be a recurring theme---it is the key to solving many (hard)
+Leetcode problems that cannot be solved otherwise.
+
+Some problems asks for a max value that meets certain criteria, where the answer is in an explicit or implied range $[l, h]$.
+It may be difficult to come up with an efficient solution to the maximization problem. 
+However, it is not uncommon that checking whether or not a particular value meets the criteria is easy task.
+It is often the case that in such problems, values between $l$ and $m$ meet the criteria while values between $m$ and $h$
+do not.
+The original maximization problem can thus be solved by binary searching the range $[l, h]$, which is essentially finding 
+the last occurrence of 1 in the array $[1, \cdots, 1, 0, \cdots, 0]$.
+
+The classical binary search can also be interpreted as a variant of this specialization.
+Suppose the search target is $t$. We filter the input array by setting everything $< t$ to 0 and everything $\ge t$ to 1.
+The problem then becomes one in which we are to find the first occurrence of 1.
+This is C++ STL's \textsf{lower\_bound}.
+
+Suppose we have a subroutine that checks whether a value meets the criteria. Call it \textsf{validate}. \textsf{validate}$(x)$ returns TRUE if $x$ meets the criteria, FALSE otherwise.
+The original maximization problem is solved in Algorithm~\ref{alg:bs}.
+
+\begin{algorithm}[tb]
+    \SetKwFunction{Validate}{validate}
+    \DontPrintSemicolon
+    {\bf BinarySearch}($l$, $h$)
+    \BlankLine
+    \While{$l \le h$}{
+        $m \leftarrow \lfloor \frac{l+h}{2} \rfloor$\;
+        \lIf{\Validate$(m)$}{$l \leftarrow l+1$}
+        \lElse{$h \leftarrow h-1$}
+    }
+    \Return $l-1$\;
+    \caption{General binary search. It is equivalent to searching for the last occurrence of 1 in array $[1, \cdots, 1, 0, \cdots, 0]$.}
+    \label{alg:bs}
+\end{algorithm}
+
+\section{Max number of groups with increasing length}
+\label{sec:max-increasing-groups}
+
+We rephrase the \href{https://leetcode.com/problems/maximum-number-of-groups-with-increasing-length/description/}{Maximum Number of Groups with Increasing Length}
+problem.
+\begin{problem}[Maximum Number of Groups with Increasing Length]
+    There are $n$ flavors of elementary particles. The number of instances of each flavor is given in an array $a[0 \cdots n-1]$.
+    That is, for $i = 0, \cdots, n-1$, there are $a_i$ particles of flavor $i$.
+    The task is to create groups of these elementary particles subjected to the following constraints:
+    \begin{enumerate}
+        \item each group can contain at most one instance of any flavor, and
+        \item every new group should contain (strictly) more particles than any group already made.
+    \end{enumerate}
+    Your score is the number of groups created. Find the maximum score.
+\end{problem}
+
+One first observation is that, suppose we can create successive groups having sizes $s_1 < s_2 < \cdots < s_m$, we can also create groups of sizes
+$1, 2, \cdots, m$, by simply removing certain number of particles from each group. And if the original set of groups satisfies the constraints,
+so does the altered one. So, to find the maximum score, we only need to consider successive groups of sizes $1, 2, \cdots$.
+
+It's also easy to see that $n$ is an upper limit. Because to form the $n+1$-st group, which has size $n+1$, we need at least $n+1$ different flavors.
+
+In a first attempt, we play the game---creating successive groups---with some strategy. It's not difficult to come up with the greedy approach---always 
+pick particles from the most abundant flavors. 
+Formally, the \emph{greedy choice property} states that
+
+\begin{proposition}\label{propos:max-increasing-groups-greedy-choice}
+    Suppose $a_k$ is a maximum value of $a[0 \cdots n-1]$.
+    Suppose $S = (g_1, \cdots, g_m)$ is a maximum set of groups and that group $g_i$ contains $i$ particles.
+    Then, there is a maximum set $S'$ in which the first group contains a single particle of flavor $k$.
+\end{proposition}
+\begin{proof}
+    Suppose $g_1$ contains a particle of flavor $p$. If $p = k$, we are done. We consider the case $p \ne k$.
+    
+    If the occurrences of flavor $k$ in $S$ is $\le a_p$, we exchange all occurrences of flavor $k$ with flavor $p$. This can be achieved because $a_k \ge a_p$. 
+    The resulting set of groups still satisfies the constraints and its first group contains
+    a single particle of flavor $k$.
+
+    If the occurrences of flavor $k$ in $S$ is $> a_p$, there must be a group $g_q$ in $S$ that contains a particle of flavor $k$
+    but no particle of flavor $p$. We exchange the flavor-$k$ particle in $g_q$ with the flavor-$p$ particle in $g_1$. Note that $q \ne 1$. The resulting set of groups is what we need.
+\end{proof}
+
+We keep the array elements in a max priority queue so that we get the max with least effort.
+Note that when we attempt to create a group of size $s$, we need to extract, successively, $s$ max elements from the priority queue.
+After subtracting $1$ from each of them (using one particle of that flavor), we add them back to the priority queue.
+It's not okay to interleave the $s$ pop and $s$ push operations, like in the sequence pop, push, pop, push, and so on.
+So, we need a temporary container to hold the $s$ values. Algorithm~\ref{alg:max-increasing-groups-greedy}
+details this approach.
+
+\begin{algorithm}[tb]
+    \DontPrintSemicolon
+    \SetKwRepeat{Repeatfor}{repeat}{for}
+    {\bf MaxIncreasingGroups}($a[0\cdots n-1]$)
+    \BlankLine
+    $q \leftarrow \mathrm{MakeHeap}(a)$ \tcp*{Max priority queue}
+    $s \leftarrow 1$\;
+    \While{$q.\mathrm{size}() \ge s$}{
+        \tcp{attempt to create group of size $s$}
+        Let $c$ be a temporary container\;
+        \lRepeatfor{$s$ times}{Add $q$.pop() to $c$}
+        \ForEach{$x$ of $c$}{
+            \lIf{$x > 1$}{Add $x-1$ to $q$}
+        }
+        $s \leftarrow s+1$\;
+    }
+    \Return $s-1$\;
+    \caption{Greedy, process-simulation algorithm for the Maximum Number of Groups with Increasing Length problem.}
+    \label{alg:max-increasing-groups-greedy}
+\end{algorithm}
+
+\paragraph{Run time analysis}
+Making the priority queue takes $\Theta(n)$ time. The priority queue contains at most $n$ elements throughout the process.
+The \textsf{while}-loop can be attempted at most $n$ times. 
+In each iteration, we perform $s$ pop and $s$ push operations to the priority queue. The total running time
+is thus $O((1 + \cdots + n)\log n) = O(n^2 \log n)$.
+
+\paragraph{Space complexity}
+The priority queue uses $\Theta(n)$ space. The temporary container holds at most $n$ elements and can be reused. The total space usage is thus $\Theta(n)$.
+
+We are only asked to find the max score, not the set of groups. Simulating the group-forming process is expensive. We try to solve the problem without it.
+It's difficult to find the max score directly, but the problem has implicit bounds: $[0, n]$. We can try binary search in this range.
+So, the problem becomes one in which we test whether or not, given the input array, we can create a set of $m$ groups with increasing length.
+
+Like in the greedy approach, we sort the input array in descending order. Take $[5, 5, 5, 4, 4, 4]$ for example. 
+We put all particles in a table as shown in the left of Figure~\ref{fig:max-increasing-groups-ex1}. The $j$-th column is the $a_j$ particles of flavor $j$.
+Each row contains particles of distinct flavors.
+So, from the bottom row up, we can form groups of size 6, then 5, then 4, then 3, then 2.
+We're not using up all particles on a row. If we move the topmost diamond to the top of the circle column, like on the right of Figure~\ref{fig:max-increasing-groups-ex1}, we can form group of size 1. 
+Thus, in this example, 6 is feasible.
+We're trying to make a triangle in which, from top to bottom, the rows have $1, 2, \cdots, m$ particles.
+In general, it's always safe to move particles to a left column, which is already higher (remember that the array is sorted in descending order). 
+But a particle cannot be moved to a right column, otherwise, that flavor will appear twice in some row.
+Figure~\ref{fig:max-increasing-groups-ex1} is a visual proof of this claim.
+
+\begin{figure}[tb]
+    \centering
+    \begin{tikzpicture}
+        \foreach \y in {0, 1, 2, 3, 4}
+            \node at (0, \y) [circle, draw] {};
+        \foreach \y in {0, 1, 2, 3, 4}
+            \node at (1, \y) [shape=rectangle, draw] {};
+        \foreach \y in {0, 1, 2, 3, 4}
+            \node at (2, \y) [shape=diamond, draw] {};
+        \foreach \y in {0, 1, 2, 3}
+            \node at (3, \y) [regular polygon,regular polygon sides=5, draw] {};
+        \foreach \y in {0, 1, 2, 3}
+            \node at (4, \y) [star, draw] {};
+        \foreach \y in {0, 1, 2, 3}
+            \node at (5, \y) [regular polygon,regular polygon sides=6, draw] {};
+            
+        \draw (6, -0.5) -- (6, 5.5);
+        
+        \foreach \y in {0, 1, 2, 3, 4}
+            \node at (7, \y) [circle, draw, fill] {};
+        \node at (7, 5) [shape=diamond, draw, fill] {};
+        \foreach \y in {0, 1, 2, 3, 4}
+            \node at (8, \y) [shape=rectangle, draw, fill] {};
+        \foreach \y in {0, 1, 2, 3}
+            \node at (9, \y) [shape=diamond, draw, fill] {};
+        \foreach \y in {0, 1, 2}
+            \node at (10, \y) [regular polygon,regular polygon sides=5, draw, fill] {};
+        \node at (10, 3) [regular polygon, regular polygon sides=5, draw]{};
+        \foreach \y in {0, 1}
+            \node at (11, \y) [star, draw, fill] {};
+        \foreach \y in {2, 3}
+            \node at (11, \y) [star, draw] {};
+        \node at (12, 0) [regular polygon, regular polygon sides=6, draw, fill] {};
+        \foreach \y in {1, 2, 3}
+            \node at (12, \y) [regular polygon,regular polygon sides=6, draw] {};
+
+        \draw [dashed] (7, 5.5) -- (12, 0.5);
+    \end{tikzpicture}
+    \caption{An example of the Maximum Number of Groups with Increasing Length problem.}
+    \label{fig:max-increasing-groups-ex1}
+\end{figure}
+
+We look at another example, $[7, 1, 1, 1, 1, 1]$, in Figure~\ref{fig:max-increasing-groups-ex2}.
+The key is, if we form columns with $m, m-1, \cdots, 1$ particles in this way, the rows, containing $1, \cdots, m$ particles from top to bottom, will be our groups of increasing length.
+
+\begin{figure}
+    \centering
+    \begin{tikzpicture}
+        \foreach \y in {0, 1, 2, 3, 4, 5, 6}
+            \node at (0, \y) [circle, draw] {};
+        \node at (1, 0) [rectangle, draw] {};
+        \node at (2, 0) [diamond, draw] {};
+        \node at (3, 0) [regular polygon, regular polygon sides=5, draw] {};
+        \node at (4, 0) [star, draw] {};
+        \node at (5, 0) [regular polygon, regular polygon sides=6, draw] {};
+
+        \draw (6, -0.5) -- (6, 6.5);
+
+        \foreach \y in {0, 1, 2}
+            \node at (7, \y) [circle, draw, fill] {};
+        \foreach \y in {3, 4, 5, 6}
+            \node at (7, \y) [circle, draw] {};
+        \node at (8, 0) [rectangle, draw, fill] {};
+        \node at (8, 1) [regular polygon, regular polygon sides=5, draw, fill] {};
+        \node at (9, 0) [diamond, draw, fill] {};
+        \node at (11, 0) [star, draw] {};
+        \node at (12, 0) [regular polygon, regular polygon sides=6, draw] {};
+
+        \draw [dashed] (7, 2.5) -- (9, 0.5);
+    \end{tikzpicture}
+    \caption{Another example of the Maximum Number of Groups with Increasing Length problem.}
+    \label{fig:max-increasing-groups-ex2}
+\end{figure}
+
+With the sorted input, we use Algorithm~\ref{alg:subroutine-max-increase-groups-bs} to check whether or not we can create a set of $m$ groups.
+At the first column, we aim at $m$ particles. If $a_0 < m$, we have to move particles to the first column from a later column. 
+So, we keep the difference in the \textsf{deficit} variable. 
+At the second column, we aim at $m-1$ particles, etc.
+Note that the way \textsf{deficit} is updated, on Lines~\ref{algln:subroutine-max-increasing-groups-bs-update-deficit-1} and \ref{algln:subroutine-max-increasing-groups-bs-update-deficit-2}, can be combined into a simpler
+expression: $\textsf{deficit} \leftarrow \min(\textsf{deficit} + x - m, 0)$.
+We keep the verbose form for better readability.
+
+\begin{algorithm}[tb]
+    \SetKwData{Deficit}{deficit}
+    \SetKw{And}{and}
+    \DontPrintSemicolon
+    \tcp{Returns TRUE if we can form $m$ groups for $a$, FALSE otherwise.}
+    \tcp{$a$ must be sorted in descending order.}
+    {\bf CanForm}($a[0 \cdots n-1]$, $m$)
+    \BlankLine
+    $\Deficit \leftarrow 0$ \tcp*{will never be positive}
+    \ForEach{$x$ of $a$}{
+        \lIf{$m = 0$ \And $\Deficit = 0$}{\Return TRUE}
+        \lIf{$x > m$ \And $\Deficit < 0$}{$\Deficit \leftarrow \min(0, \Deficit + x - m)$}\label{algln:subroutine-max-increasing-groups-bs-update-deficit-1}
+        \lIf{$x < m$}{$\Deficit \leftarrow \Deficit + x - m$}\label{algln:subroutine-max-increasing-groups-bs-update-deficit-2}
+        $m \leftarrow \max(m-1, 0)$\;
+    }
+    \Return $(\Deficit = 0)$\;
+    \caption{Subroutine used by Algorithm~\ref{alg:max-increasing-groups-bs} to check if certain number of groups can be created given the input array.}
+    \label{alg:subroutine-max-increase-groups-bs}
+\end{algorithm}
+
+The binary search approach to the problem, which uses Algorithm~\ref{alg:subroutine-max-increase-groups-bs} as a 
+subroutine, is given in Algorithm~\ref{alg:max-increasing-groups-bs}.
+
+\begin{algorithm}[tb]
+    \SetKwData{Attempt}{attempt}
+    \SetKwFunction{CanForm}{CanForm}
+    \DontPrintSemicolon
+    {\bf MaxIncreasingGroups}($a[0\cdots n-1]$)
+    \BlankLine
+    Sort $a$ in descending order\;
+    $l \leftarrow 0$\;
+    $h \leftarrow n$\;
+    \While{$l \le h$}{
+        $\Attempt \leftarrow \lfloor \frac{l+h}{2} \rfloor$\;
+        \lIf{\CanForm{$a$, \Attempt}}{$l \leftarrow \Attempt + 1$}
+        \lElse{$h \leftarrow \Attempt - 1$}
+    }
+    \Return $l-1$\;
+    \caption{Binary search algorithm for the Maximum Number of Groups with Increasing Length problem.}
+    \label{alg:max-increasing-groups-bs}
+\end{algorithm}
+
+\paragraph{Time and space complexity}
+Sorting takes $\Theta(n \log n)$ time. The \textsf{CanForm} subroutine uses constant space and runs in linear time. The binary search iteration is executed $\Theta(n)$ times. The total run time is $\Theta(n \log n)$.
+Besides sorting, constant extra space is used.
+
+So far, we have worked with the array sorted in descending order, based on the greedy choice we made in Proposition~\ref{propos:max-increasing-groups-greedy-choice}.
+It turns out that we can also work with the array sorted in ascending order.
+We illustrate the idea visually again, by putting the particles in a table. 
+Figure~\ref{fig:max-increasing-groups-ex3} shows the example with input $[1, 1, 1, 2, 3]$.
+
+\begin{figure}
+    \centering
+    \begin{tikzpicture}
+        \node at (0, 0) [circle, draw] {};
+        \node at (1, 0) [rectangle, draw] {};
+        \node at (2, 0) [diamond, draw] {};
+        \foreach \y in {0, 1}
+            \node at (3, \y) [regular polygon, regular polygon sides=5, draw] {};
+        \foreach \y in {0, 1, 2}
+            \node at (4, \y) [star, draw] {};
+
+        \draw (5, -0.5) -- (5, 4.5);
+
+        \node at (6, 0) [circle, draw, fill] {};
+        \node at (7, 1) [rectangle, draw, fill] {};
+        \node at (7, 0) [diamond, draw, fill] {};
+        \foreach \y in {3, 4}
+            \node at (8, \y) [regular polygon, regular polygon sides=5, draw] {};
+        \foreach \y in {0, 1, 2}
+            \node at (8, \y) [star, draw, fill] {};
+        
+        \draw [dashed] (6, 0.5) -- (8, 2.5);
+    \end{tikzpicture}
+    \caption{Example of the Maximum Number of Groups with increasing Length problem, working with the array sorted in ascending order.}
+    \label{fig:max-increasing-groups-ex3}
+\end{figure}
+
+We try to create columns with $1, 2, \cdots$ particles. If a column does not have enough particles to meet the target, like the second column in Figure~\ref{fig:max-increasing-groups-ex3},
+we merge it to the next column.
+If a column, including merged columns, has more particles than the target group size, it's safe to carry the surplus to some columns to the right.
+Like in the previous approach, once we have the $m$ columns, the $m$ rows, having size $1, \cdots, m$ from top to bottom, will be our groups (containing particles of distinct flavors, and with increasing length).
+
+This idea is detailed in Algorithm~\ref{alg:max-increasing-groups-one-pass}. The \textsf{sum} variable is to keep the size of merged columns. 
+In each iteration of the for loop, we attempt to create the next group in series.
+
+\begin{algorithm}[tb]
+    \SetKwData{Attempt}{attempt}
+    \SetKwData{Surplus}{surplus}
+    \SetKwData{Sum}{sum}
+    \DontPrintSemicolon
+    {\bf MaxIncreasingGroups}($a[0\cdots n-1]$)
+    \BlankLine
+    Sort $a$ in ascending order\;
+    $\Surplus \leftarrow 0$ \tcp*{will never be negative}
+    $\Sum \leftarrow 0$\;
+    $\Attempt \leftarrow 1$\;
+    \ForEach{$x$ of $a$}{
+        $\Sum \leftarrow \Sum + x$\;
+        \If{$\Sum + \Surplus \ge \Attempt$}{
+            $\Surplus \leftarrow \Sum + \Surplus - \Attempt$\;
+            $\Sum \leftarrow 0$\;
+            $\Attempt \leftarrow \Attempt + 1$\;
+        }
+    }
+    \Return $\Attempt - 1$\;
+    \caption{Optimized, one-pass algorithm for the Maximum Number of Groups with Increasing Length problem.}
+    \label{alg:max-increasing-groups-one-pass}
+\end{algorithm}
+
+\paragraph{Time and spce complexity}
+The running time of Algorithm~\ref{alg:max-increasing-groups-one-pass} is dominated by sorting and is $\Theta(n \log n)$.
+It uses constant extra space except for sorting.

@@ -1,0 +1,23 @@
+\chapter{Introduction}
+\label{ch:intro}
+
+My hope is that with a little bit of abstraction, generalization, and mathematical rigor, Leetcoding can be easier.
+
+\section{Prefix max}
+\label{sec:prefix-max}
+Some common techniques are used in many algorithmic problems, like the classical algorithms and ``standard'' data structures in a typical book on algorithms.
+Not all of them are mentioned in textbooks though. We describe them in the introductory chapter.
+
+For the given array $a[0 \cdots n-1]$, we construct two arrays: the prefix max $p[0 \cdots n-1]$ and the suffix max 
+$s[0 \cdots n-1]$. They are defined as
+\begin{equation*}
+    p_i = \max(a[0 \cdots i]), \text{ and } s_i = \max(a[i \cdots n-1]). 
+\end{equation*}
+Computing the prefix (suffix) max requires traversing the array once and takes $\Theta(n)$ time.
+
+In array problems, we often find ourselves in need of the prefix (suffix) max when traversing the array.
+Sometimes, it helps to precompute the prefix (suffix) max into an array so that their elements can later be accessed in 
+constant time. This is a typical space-time trade-off.
+
+Other similar concepts include prefix min, prefix sum, etc. They are used to solve many Leetcode problems. 
+For example, \href{https://leetcode.com/problems/trapping-rain-water/description/}{Trapping Rain Water}.

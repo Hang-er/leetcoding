@@ -1,0 +1,48 @@
+\documentclass{report}
+
+\usepackage{amsmath, amsthm, amssymb}
+\usepackage{thmtools}
+\renewcommand{\listtheoremname}{List of Leetcode Problems}
+\usepackage[linesnumbered, vlined, boxed, algochapter]{algorithm2e} % figure option: number algorithms as figures
+\usepackage[colorlinks=true]{hyperref}
+% \usepackage[margin=1.25in]{geometry}
+\usepackage{graphicx} % Required for inserting images
+\usepackage{tikz}
+\usetikzlibrary{shapes,snakes}
+\usetikzlibrary{arrows.meta}
+
+\newtheorem{theorem}{Theorem}[chapter]
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{problem}[theorem]{Problem}
+
+\title{Getting Started with Leetcode}
+\author{Xudong Hang}
+\date{\today}
+
+\begin{document}
+
+\maketitle
+
+\tableofcontents
+
+\listoftheorems[ignoreall, show={problem}]
+
+\listofalgorithms
+
+\include{intro}
+\include{cycle_detection}
+\include{monotomic_stack}
+\include{binary_search}
+\include{priority_queue}
+\include{graph}
+\include{tree}
+\include{misc}
+
+\bibliography{refs}
+\bibliographystyle{plain}
+
+\end{document}
