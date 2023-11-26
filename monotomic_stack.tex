@@ -67,6 +67,7 @@ Every element of $a$ is pushed to the stack exactly once and popped out at most 
 of Algorithm~\ref{alg:next-greater-mono-stack} is $\Theta(n)$.
 It uses $\Theta(n)$ extra space in the stack.
 
+\paragraph{}
 The next greater number problem is a subproblem in many problems.
 For example, the 132 pattern problem (Section~\ref{sec:132-pattern})
 and the \href{https://leetcode.com/problems/find-the-winner-of-an-array-game/description/}{Find the Winner of an Array Game} problem (Section~\ref{sec:find-winner-of-array-game}).
@@ -341,8 +342,34 @@ given in an array. It is best described graphically, as in Figure~\ref{fig:probl
 
 \begin{figure}
     \centering
-    % TODO: create the graphical illustration in tikz
-    \includegraphics{graphics/lc-42-trapping-rain-water.png}
+    \begin{tikzpicture}[scale=0.8]
+        % y-axis
+        \draw[->, thick] (0, 0) -- (0, 4);
+        % y-ticks
+        \draw (0, 1) node[left] {1} -- (0.25, 1);
+        \draw (0, 2) node[left] {2} -- (0.25, 2);
+        \draw (0, 3) node[left] {3} -- (0.25, 3);
+        % x-axis
+        \draw[->, thick] (0, 0) -- (13, 0);
+        
+        % input histogram
+        \fill[black] (1, 0) rectangle (2, 1);
+        \fill[black] (3, 0) rectangle (4, 2);
+        \fill[black] (4, 0) rectangle (5, 1);
+        \fill[black] (6, 0) rectangle (7, 1);
+        \fill[black] (7, 0) rectangle (8, 3);
+        \fill[black] (8, 0) rectangle (9, 2);
+        \fill[black] (9, 0) rectangle (10, 1);
+        \fill[black] (10, 0) rectangle (11, 2);
+        \fill[black] (11, 0) rectangle (12, 1);
+        
+        % filled water
+        \fill[blue!50] (2, 0) rectangle (3, 1);
+        \fill[blue!50] (4, 1) rectangle (5, 2);
+        \fill[blue!50] (5, 0) rectangle (6, 2);
+        \fill[blue!50] (6, 1) rectangle (7, 2);
+        \fill[blue!50] (9, 1) rectangle (10, 2);
+    \end{tikzpicture}
     \caption{The trapping rain water problem for the height map described by the input array $[0, 1, 0, 2, 1, 0, 1, 3, 2, 1, 2, 1]$. The height at a given index is represented by the black bar. The width of each bin is 1. The blue regions represent water trapped. So, the answer to this particular problem is 6.}
     \label{fig:problem-trap-rain-water}
 \end{figure}
@@ -384,6 +411,7 @@ We don't go beyond the intuitive argument.
 Like a typical monotonic stack-based solution, Algorithm~\ref{alg:trap-rain-water-mono-stack} runs in $\Theta(n)$ time
 and uses $\Theta(n)$ extra space.
 
+\paragraph{}
 The process of increasing the water level at one index is one in which the series of previous greater elements
 and the series of the next greater elements are found. For example, $h_{i_1}$'s next greater element is
 $h_{i_2}$, $h_{i_2}$'s next greater element is $h_{i_3}$, etc.
@@ -420,6 +448,7 @@ It can be easily optimized to use only one extra array to store the suffix max; 
 in the for-loop on Lines~\ref{algln:alg:trap-rain-water-prefix-suffix-max-for-start}--\ref{algln:alg:trap-rain-water-prefix-suffix-max-for-end}. It doesn't change the $\Theta(n)$
 space complexity though.
 
+\paragraph{}
 To further improve on the space usage, we find a max of $h$ by traversing $h$. Say, $h_k$ is a maximum value.
 We know that the suffix max for each of $h_0, \cdots, h_{k-1}$ is $h_k$, and that the prefix max for each of
 $h_{k}, \cdots, h_{n-1}$ is $h_k$, too.

@@ -1,8 +1,8 @@
 \chapter{Graph}
 \label{ch:graph}
 
-\section{Eulerian trail}
-\label{sec:eulerian-trail}
+\section{Eulerian cycle}
+\label{sec:eulerian-cycle}
 
 \href{https://en.wikipedia.org/wiki/Eulerian_path}{This Wikipedia page}
 has a description of the Eulerian trail problem and algorithms for it.
@@ -16,153 +16,526 @@ finds Euler cycle in an Eulerian graph efficiently.
 We describe it for digraphs. Start a trail from any vertex $s$. Delete an edge after visiting it.
 Follow edges until there is no outgoing edge.
 In the case of eulerian digraph, we must have returned to $s$. Because every vertex has equal in- and out-degrees.
-In the case of semi-eulerian digraph, we get stuck at vertex $t$. In this case, $s$ has one more out-degree than in-degree, $t$ has one more in-degree than out-degree, and all other vertices have equal in- and out-degrees.
-In both cases, we obtained a trail from $s$ to itself or $t$. This is our main trail. We may not have covered all edges.
-As long as there exists a vertex $u$ that belongs to the main trail but has outgoing edges not part of the trail,
+This is our main cycle. We may not have covered all edges.
+As long as there exists a vertex $u$ that belongs to the main cycle but has outgoing edges not part of the cycle,
 start another trail from $u$. Follow edges until returning to $u$. 
-(We can't get stuck at any other vertex. Suppose for a contradiction that we get stuck at $v$, then $v$ has more in-degree than out-degree. But after deleting edges belonging to the main trail, every vertex should have equal in- and out-degrees.) 
+(We can't get stuck at any other vertex. Suppose for a contradiction that we get stuck at $v$, then $v$ has more in-degree than out-degree. But after deleting edges belonging to the main cycle, every vertex should still have equal in- and out-degrees.) 
 Again, an edge is deleted after use.
-Join the trail formed (first and last vertex is $u$) to the main trail. Repeat until there is no edge left.
+Join the cycle formed (first and last vertex is $u$) to the main cycle. Repeat until there is no edge left.
 
-Algorithm~\ref{alg:hierholzer-walks} details one implementation of Hierholzer's algorithm on eulerian or semi-eulerian digraphs.
-On Line~\ref{algln:hierholzer-walks-find-source}, we determine the starting vertex of the Eulerian trail.
-First, we need to find out whether the graph is Eulerian or not, by checking the in- and out-degrees of each vertex.
-If the graph is Eulerian, we can take any vertex. If the graph is semi-Eulerian, we are limited to the one vertex whose out-degree is greater than its in-degree by one.
+If the digraph is semi-eulerian, one and only one vertex, $s$, has one more out-degree than in-degree, and one and only one vertex, $t$, has one more in-degree than out-degree, and all other vertices have equal in- and out-degrees.
+By adding an edge $(t, s)$ to this digraph, we obtain an Eulerian digraph.
+Suppose we found an Eulerian cycle for this eulerian digraph starting from $s$, 
+$s \rightarrow \cdots \rightarrow x \rightarrow t \rightarrow s \rightarrow y \rightarrow \cdots \rightarrow s$,
+we can obtain an Eulerian trail for the original semi-eulerian digraph by removing the edge $(t, s)$ from the cycle and merging the right half path (starting and ending at $s$) to the left half.
+We get $s \rightarrow y \rightarrow \cdots \rightarrow s \rightarrow \cdots \rightarrow x \rightarrow t$.
+So, we only discuss the problem of finding Eulerian cycle in an eulerian digraph $G$, given a starting vertex $s$.
+
+Consider the following example,
+\begin{equation*}
+    \begin{tikzpicture}
+        [vertex/.style={circle, draw=blue!50, fill=blue!20, thick,
+                        inner sep=0pt, minimum size=6mm}]
+        \node at (0, 0) [vertex] (s) {s};
+        \node at (0, 1) [vertex] (u) {u};
+        \node at (0, 2) [vertex] (v) {v};
+        \node at (0, 3) [vertex] (w) {w};
+        \draw [->] (s) to [out=150, in=-150] (u);
+        \draw [->] (u) to [out=-30, in=30] (s);
+        \draw [->] (u) to [out=150, in=-150] (v);
+        \draw [->] (v) to [out=-30, in=30] (u);
+        \draw [->] (v) to [out=150, in=-150] (w);
+        \draw [->] (w) to [out=-30, in=30] (v);
+    \end{tikzpicture}.
+\end{equation*}
+Suppose we find our main cycle $P = (s, \cdots, u, \cdots, s)$ in $G$. 
+On top of that, we find the cycle $P' = (u, \cdots, v, \cdots, u)$.
+And yet there is another cycle $P'' = (v, \cdots, w, \cdots, v)$.
+One Eulerian cycle for $G$ is obtained by merging $P''$ to $P'$ and then merging $P'$ to $P$. 
+Simply denoted as $P + P' + P''$.
+Merging a path starting and ending at the same vertex into another means replacing the single vertex in the latter with the merging path.
+For example, if we merge $P'$ into $P$, we get $(s, \cdots, u, \cdots, v, \cdots, u, \cdots, s)$.
+
+This is a recursive structure. If we remove the edges contained in $P$ from $G.E$ (and after these edges are removed if some vertex becomes disconnected, remove that vertex from $G.V$) and denote the resulting graph by $G'$,
+$P' + P''$ is an Eulerian cycle of $G'$.
+Because $P$ is a cycle, $G'$ is still eulerian.
+In general, after removing edges belonging to the main cycle, the graph could be disconnected, that is, it has more than one strongly connected component (SCC).
+For example, in the graph below
+\begin{equation*}
+    \begin{tikzpicture}
+        [vertex/.style={circle, draw=blue!50, fill=blue!20, thick,
+                        inner sep=0pt, minimum size=6mm}]
+        \node at (0, 0) [vertex] (s) {s};
+        \node at (60:1cm) [vertex] (u) {u};
+        \node at (120:1cm) [vertex] (v) {v};
+
+        \draw [->] (v) -- (s);
+        \draw (s) edge [->] (u);
+        \draw (u) edge [->] (v);
+        \draw (u) edge [loop above] (u);
+        \draw (v) edge [loop above] (v);
+    \end{tikzpicture},
+\end{equation*}
+if we find $(s, \cdots, u, \cdots, v, \cdots, s)$ as our main cycle, after deleting these edges, we are left with two disjoint cycles.
+In the general case, after removing edges in the main cycle, it still holds that every vertex has equal in- and out-degrees.
+So, every SCC is an eulerian digraph, and we can apply our Eulerian cycle finding algorithm to each SCC.
+
+Based on this observation, we give a recursive implementation of Hierholzer's algorithm in 
+Algorithm~\ref{alg:hierholzer-recursive-general}.
+The inputs are the eulerian digraph $G$, the starting vertex $s$, and a sequence container $P$ used to hold the path.
+In the first while loop, we find a main cycle.
+After removing edges along the way, we recursively solve the problem on Eulerian subgraphs of $G$.
+Note that we have to make the recursive calls in a while loop, as on Line~\ref{algln:hierholzer-recursive-general-while-recurse} of Algorithm~\ref{alg:hierholzer-recursive-general}, 
+to treat the general case of breaking $G$ into several SCCs.
+That is, the algorithm would be incorrect if we change that \textsf{while} to \textsf{if}.
+
+%\begin{algorithm}[tb]
+%    \SetKw{KwIn}{in}
+%    \SetKwData{KwPath}{path}
+%    \SetKwData{KwCircle}{circle}
+%    \SetKwFunction{KwWalk}{Walk}
+%    \DontPrintSemicolon
+%    {\bf EulerianTrail}($G$)
+%    \BlankLine
+%    Let \KwPath be a new doubly linked list\;
+%    Find the starting vertex $s$ in $G$\;\label{algln:hierholzer-walks-find-source}
+%    \KwWalk($G$, \KwPath, $s$)\;
+%    \For{$u$ \KwIn \KwPath}{
+%        \If{$G[u]$ is not empty}{
+%            Let \KwCircle be a new doubly linked list\;
+%            \KwWalk($G$, \KwCircle, $u$)\;
+%            Merge \KwCircle to \KwPath after $u$\;
+%        }
+%        \Else{
+%            $u \leftarrow u$.next\;
+%        }
+%    }
+%    \Return \KwPath\;
+%    
+%    \BlankLine
+%    \BlankLine
+%    {\bf Walk}($G$, \KwPath, $s$)
+%    \BlankLine
+%    Add $s$ to the end of \KwPath\;
+%    \If{$G[s]$ is not empty}{
+%        $v \leftarrow$ remove any vertex from $G[s]$\;\label{algln:hierholzer-walks-walk-choose-vertex}
+%        \KwWalk($G$, \KwPath, $v$)\;
+%    }
+%    \caption{Hierholzer's algorithm for finding Eulerian cycle in an eulerian graph or an Eulerian trail in a semi-eulerian graph.}
+%    \label{alg:hierholzer-walks}
+%\end{algorithm}
 
 \begin{algorithm}[tb]
-    \SetKw{KwIn}{in}
-    \SetKwData{KwPath}{path}
-    \SetKwData{KwCircle}{circle}
-    \SetKwFunction{KwWalk}{Walk}
+    \SetKwFunction{KwEulerianCycle}{EulerianCycle}
     \DontPrintSemicolon
-    {\bf EulerianTrail}($G$)
+    \tcp{$P$ is a sequence container initially only contains $s$.}
+    {\bf EulerianCycle}($G$, $s$, $P$)
     \BlankLine
-    Let \KwPath be a new doubly linked list\;
-    Find the starting vertex $s$ in $G$\;\label{algln:hierholzer-walks-find-source}
-    \KwWalk($G$, \KwPath, $s$)\;
-    \For{$u$ \KwIn \KwPath}{
-        \If{$G[u]$ is not empty}{
-            Let \KwCircle be a new doubly linked list\;
-            \KwWalk($G$, \KwCircle, $u$)\;
-            Merge \KwCircle to \KwPath after $u$\;
-        }
-        \Else{
-            $u \leftarrow u$.next\;
-        }
+    $u \leftarrow s$\;
+    \While{there is an edge $(u, v)$ in $G.E$}{
+        Delete $(u, v)$ from $G.E$\;
+        \lIf(\tcp*[f]{optional}){$G.adj[u]$ is empty}{delete $u$ from $G.V$}
+        Add $v$ to the end of $P$\;
+        $u \leftarrow v$\;
     }
-    \Return \KwPath\;
-    
-    \BlankLine
-    \BlankLine
-    {\bf Walk}($G$, \KwPath, $s$)
-    \BlankLine
-    Add $s$ to the end of \KwPath\;
-    \If{$G[s]$ is not empty}{
-        $v \leftarrow$ remove any vertex from $G[s]$\;\label{algln:hierholzer-walks-walk-choose-vertex}
-        \KwWalk($G$, \KwPath, $v$)\;
+    \While{$G.E$ is not empty}{\label{algln:hierholzer-recursive-general-while-recurse}
+        Let $x$ be any vertex on $P$ such that $G.adj[x]$ is not empty\;\label{algln:hierholzer-recursive-general-find-x}
+        Let $P'$ be a new sequence container\;
+        Add $x$ to the end of $P'$\;
+        \KwEulerianCycle($G$, $x$, $P'$)\;
+        Merge $P'$ to $P$\;
     }
-    \caption{Hierholzer's algorithm for finding Eulerian cycle in an eulerian graph or an Eulerian trail in a semi-eulerian graph.}
-    \label{alg:hierholzer-walks}
+    \caption{A recursive implementation of Hierholzer's algorithm for finding Eulerian cycle in an eulerian digraph.}
+    \label{alg:hierholzer-recursive-general}
 \end{algorithm}
 
+\paragraph{Correctness}
+The correctness of Algorithm~\ref{alg:hierholzer-recursive-general} follows from that of Hierholzer's algorithm.
+It first finds a main cycle, deleting edges that belong to the main cycle from $G$.
+Let the remaining graph be $G'$. Since the edges deleted form a cycle, it is still true that every vertex in $G'$ has equal in- and out-degrees.
+If $G'$ has only one SCC, it is still eulerian.
+More generally, $G'$ has multiple SCCs, and each of the SCC is an eulerian subgraph (because every vertex has equal in- and out-degrees).
+In the second while loop, Algorithm~\ref{alg:hierholzer-recursive-general} makes a recursive call for every such SCC.
+For example, if we start from vertex $x$, following edges in $G'$, all the edges and vertices that can be reached from $x$ form a subgraph of $G'$, and we eventually return to $x$ (This is the main argument of Hierholzer's algorithm.),
+so that subgraph is an SCC.
+
+Every edge $(u, v)$ is deleted from $G.E$ when it is added to $P$. At the end of the procedure, $G.E$ is empty.
+Also, considering how we merge path $P'$ into $P$, $P$ contains every edge of $G.E$ exactly once.
+Thus, it is an Eulerian cycle of $G$.
+
+\paragraph{}
+In Algorithm~\ref{alg:hierholzer-recursive-general}, we didn't specify the data structure for $P$. 
+The data structure needs to efficiently support enumeration(Line~\ref{algln:hierholzer-recursive-general-find-x} finds such a vertex $x$ by traversing $P$), appending to the end, and inserting at arbitrary locations (merging).
+So, a doubly linked list would be a good candidate.
+How about a stack?
+Wait, did you say stack?
+
+In Algorithm~\ref{alg:hierholzer-recursive-general}, we write the linear search for the main cycle (the first while loop) iteratively. 
+But imagine that we had done it recursively, we would have the path on a (call) stack.
+So, let us use a stack to, temporarily, hold the path.
+When a vertex is discovered in the search, we put it on the stack.
+When we are done with a vertex, that is, it has no outgoing edge, we commit it to the sequence container used to hold the final Euler cycle.
+The idea is illustrated in Algorithm~\ref{alg:hierholzer-recursive-stack}, which uses an explicit stack $k$.
+The other inputs are the same as before.
+
+\begin{algorithm}[tb]
+    \SetKwFunction{KwEulerianCycle1}{EulerianCycle1}
+    \DontPrintSemicolon
+    \tcp{Initial call: $k$ is a stack containing only $s$.}
+    {\bf EulerianCycle1}($G$, $s$, $P$, $k$)
+    \BlankLine
+    $u \leftarrow s$\;
+    \While{there is an edge $(u, v)$ in $G.E$}{
+        Delete $(u, v)$ from $G.E$\;
+        \lIf(\tcp*[f]{optional}){$G.adj[u]$ is empty}{delete $u$ from $G.V$}
+        $k.\text{push}(v)$\;
+        $u \leftarrow v$\;
+    }
+    \While{$k$ is not empty}{
+        $x \leftarrow k.\text{top}()$\;
+        \If{there is an edge $(x, y)$ in $G.E$}{
+            \KwEulerianCycle1($G$, $x$, $P$, $k$)\;
+        }
+        \Else{
+            Add $x$ to the front of $P$\;\label{algln:hierholzer-recursive-stack-add-front}
+            $k.\text{pop}()$\;
+        }
+        
+    }
+    \caption{Hierholzer's algorithm for finding Eulerian cycle in an eulerian digraph implemented using a stack.}
+    \label{alg:hierholzer-recursive-stack}
+\end{algorithm}
+
+Note that if we follow the edge $(u, v)$ in the search, we would have $v$ on top of $u$ in the stack.
+And $v$ would be popped out of the stack before $u$. So, on Line~\ref{algln:hierholzer-recursive-stack-add-front},
+we add a vertex to the front of $P$.
+
+Algorithm~\ref{alg:hierholzer-recursive-stack} is just an implementation of the more general Algorithm~\ref{alg:hierholzer-recursive-general}, so its correctness follows from the former.
+It is important to note that a recursive call with starting vertex $x$ must ends at $x$ (since we are finding an Eulerian cycle).
+So, in the end, every edge in $P$ is an edge in $G$.
+
+Algorithm~\ref{alg:hierholzer-recursive-stack} looks weird in that it uses stack explicitly and is recursive.
+Indeed, it is equivalent to Algorithm~\ref{alg:hierholzer-stack}.
+The key observation is that, a vertex is put onto the stack when we discover it following some edge, and that a vertex is popped out of the stack when there is no outgoing edge from it.
+
+\begin{algorithm}[tb]
+    \DontPrintSemicolon
+    {\bf NonrecursiveEulerianCycle}($G$, $s$, $P$)
+    \BlankLine
+    Let $k$ be an empty stack\;
+    $k.\text{push}(s)$\;
+    \While{$k$ is not empty}{
+        $u \leftarrow k.\text{top}()$\;
+        \If{there is an edge $(u, v)$ in $G.E$}{
+            Delete $(u, v)$ from $G.E$\;
+            \lIf(\tcp*[f]{optional}){$G.adj[u]$ is empty}{delete $u$ from $G.V$}
+            $k.\text{push}(v)$\;
+        }
+        \Else{
+            Add $u$ to the front of $P$\;
+            $k.\text{pop}()$\;
+        }
+    }
+    \caption{Hierholzer's algorithm equivalent to Algorithm~\ref{alg:hierholzer-recursive-stack}.}
+    \label{alg:hierholzer-stack}
+\end{algorithm}
+
+Algorithm~\ref{alg:hierholzer-stack} uses an explicit stack.
+We can transform it to using the stack implicitly.
+This leads us to the simpler recursive implementation as shown in Algorithm~\ref{alg:hierholzer-recursive-implicit-stack}.
+
+\begin{algorithm}[tb]
+    \SetKwFunction{KwEulerianCycle2}{EulerianCycle2}
+    \DontPrintSemicolon
+    \tcp{Initial call: EulerianCycle2($G$, $s$, $P$)}
+    {\bf EulerianCycle2}($G$, $u$, $P$)
+    \BlankLine
+    \While{there is an edge $(u, v)$ in $G.E$}{
+        Delete $(u, v)$ from $G.E$\;
+        \lIf(\tcp*[f]{optional}){$G.adj[u]$ is empty}{delete $u$ from $G.V$}
+        \KwEulerianCycle2($G$, $v$, $P$)\;
+    }
+    Add $u$ to the front of $P$\;
+    \caption{Simplified implementation of Hierholzer's algorithm for finding Eulerian cycle in an eulerian digraph.}
+    \label{alg:hierholzer-recursive-implicit-stack}
+\end{algorithm}
+
+Due to the vast different looks they appear, it is hard to believe that Algorithms~\ref{alg:hierholzer-recursive-stack} and \ref{alg:hierholzer-recursive-implicit-stack} are the same.
+It takes some mulling to comprehend their equivalence and Algorithm~\ref{alg:hierholzer-stack} is a bridge.
+
 \paragraph{Run time analysis}
-The adjacency list needs to support efficient deletion. A linked list would do. An array list can also be used, provided that we always delete from the end. 
-The \textsf{Walk} procedure takes time proportional to the length of the trail.
-It does not necessarily have to be recursive. Rewriting the procedure to be iterative is easy.
-We choose doubly linked list to hold the sequence of vertices on the trail because it supports fast insertion at arbitrary locations. In total, Algorithm~\ref{alg:hierholzer-walks} runs in $O(|E|)$ time.
+Using proper container for the adjacency lists, we can delete an edge or a vertex in $O(1)$ time.
+So, Algorithm~\ref{alg:hierholzer-recursive-implicit-stack} runs in $O(|E|)$ time if we use, say, a linked list, as the sequence container.
+Algorithms~\ref{alg:hierholzer-recursive-stack} and \ref{alg:hierholzer-stack} have the same running time because associated with each edge deletion are constant-time operations.
+Algorithm~\ref{alg:hierholzer-recursive-general} can achieve $O(|E|)$ running time, too, if we use doubly linked list as the sequence container and traverse it in the proper way.
 
-Algorithm~\ref{alg:hierholzer-walks} finds the main trail and adds cycles to it iteratively.
-A simpler implementation of Hierholzer's algorithm uses DFS. It is given in Algorithm~\ref{alg:hierholzer-dfs}
-and solves the Eulerian trail problem with one more requirement---prefer certain trail when there are multiple Eulerian trails.
-
+\subsection{Lexically smallest Eulerian trail}
 \begin{problem}[Reconstruct Itinerary]
     In the \href{https://leetcode.com/problems/reconstruct-itinerary/description/}{Reconstruct Itinerary}
     problem, we are given a digraph that is either eulerian or semi-eulerian and a valid start vertex, and asked to find an Eulerian trail.
     Moreover, in the case of multiple solutions, we need to find the lexically smallest one.
 \end{problem}
 
-The difficult part about this problem is really the restriction of lexically smallest, that is, how to order the Eulerian trails.
-
-We can still use the idea in Algorithm~\ref{alg:hierholzer-walks},
-but caution needs to be taken on choosing the outgoing edge.
-In the \textsf{Walk} procedure, we need to pick the smallest vertex from the adjacency list of $s$ on 
-Line~\ref{algln:hierholzer-walks-walk-choose-vertex}. By doing this, we will be correct if the Eulerian trail
-consists of only the main trail (no other cycle).
-
-In the example below
-\begin{tikzpicture}%[>=Stealth, scale=2]
-    % \draw [fill=gray] (0, 0) circle [radius=2pt]
-    %       (2, 0) circle [radius=2pt];
-    % \draw [->] (0, 0) -- (2, 0);
-    % \draw [->] (0, 0) .. controls (1, 1) .. (2, 0);
-    % \draw [->] (0, 0) .. controls (1, -1) .. (2, 0);
+We still use Hierholzer's Algorithm,
+but caution needs to be taken in choosing the outgoing edge.
+As an example, in the graph below, 
+\begin{equation*}
+\begin{tikzpicture}
     [vertex/.style={circle, draw=blue!50, fill=blue!20, thick,
                     inner sep=0pt, minimum size=6mm},
      nonfillvertex/.style={circle, inner sep=0pt,
                            minimum size=6mm}]
+                           
+    \node at (0, 0) [vertex] (s) {s};
+    \node at (2, 0) [vertex] (t) [right=of s] {t};
+    \draw [->] (s) to node {1} (t);
+    \draw [->] (s) to [out=-45, in=-135] node {2} (t);
+    \draw [->] (t) to [out=135, in=45] node {3} (s);
+\end{tikzpicture},
+\end{equation*}
+suppose lexically Path 1 $<$ Path 2. We only show two vertices, but for illustrative purposes, think of 
+Path 1 = (JFK, ATL, PHX),
+Path 2 = (JFK, ORD, PHL, ATL, PHX),
+and Path 3 = (PHX, LAX, JFK).
+The concatenated path (Path 1, Path 3, Path 2)\footnote{The concatenated path of $(v_0, v_1, \cdots, v_k)$ and $(v_k, v_{k+1}, \cdots, v_{n})$ is $(v_0, \cdots, v_n)$.} is the lexically smallest Euler trail in this graph.
+But if we pick Path 2 in the first place, we end up with the concatenated path (Path 2, Path 3, Path 1), which is an Eulerian trail, but not the smallest.
 
-    \node at (0, 0) [vertex]  (s) {};
-    \node at (2, 0) [vertex]  (t) {};
-    \draw [->] (s) .. controls (1, 1) .. (2, 0);
-    \draw [->] (s) to (t);
-    \draw [->] (s) .. controls (1, -1) .. (2, 0);
+%\begin{tikzpicture}
+%    [vertex/.style={circle, draw=blue!50, fill=blue!20, thick,
+%                    inner sep=0pt, minimum size=6mm},
+%     nonfillvertex/.style={circle, inner sep=0pt,
+%                           minimum size=6mm}]
+%
+%    \node at (0, 0) [vertex]  (s) {s};
+%    \node at (2, 0) [vertex]  (t) {t};
+%    \draw [->] (s) to [out=45, in=135] (t);
+%    \draw [->] (s) to (t);
+%    \draw [->] (s) to [out=-45, in=-135] (t);
+%\end{tikzpicture}
+
+We would naturally want to pick the lexically smallest edge every time.
+For instance, if we are at vertex $u$ and there are outgoing edges $(u, v)$ and $(u, w)$, we take $(u, v)$.
+Let us look at how this strategy works with Algorithm~\ref{alg:hierholzer-recursive-stack}.
+In the example below, % $s \rightsquigarrow u \rightsquigarrow t$ is the main Eulerian trail. 
+the paths are labeled in lexical order, that is, Path 1 $<$ Path 2 $<$ Path 3 $<$ Path 4.
+\begin{equation*}
+\begin{tikzpicture}
+    [vertex/.style={circle, draw=blue!50, fill=blue!20, thick,
+                    inner sep=0pt, minimum size=8mm},
+     nonfillvertex/.style={circle, inner sep=0pt,
+                           minimum size=8mm}]
+
+    \node at (0, 0) [vertex]  (u) {u};
+    \node at (-2, -0.5) [vertex]  (s) {s};
+    \node at (2, -0.5) [vertex]  (t) {t};
+    \draw [->] (u) .. controls (165:2cm) and (135:2cm) .. node {1} (u);
+    \draw [->] (u) .. controls (105:2cm) and (75:2cm) .. node {3} (u);
+    \draw [->] (u) .. controls (45:2cm) and (15:2cm) .. node {4} (u);
+    \draw [->] (s) to [out=30, in=180] (u);
+    \draw [->] (u) to [out=0, in=150] node {2} (t);
 \end{tikzpicture}
-If the paths 1, 2, and 3 satisfy $1 < 2 < 3$, then the concatenated trail of paths (1, 3, 2) is lexically smallest. But if we pick Path 2 in the first place, we end up with the concatenation of (2, 3, 1), which is an Eulerian trail, but not the smallest.
-
-On Line~\ref{algln:hierholzer-dfs-sort-adj-lists}, we sort the adjacency lists so that we can pick the smallest vertex each time. 
-
-\begin{algorithm}[tb]
-    \SetKwData{KwPath}{path}
-    \SetKwFunction{KwDfs}{DFS}
-    \DontPrintSemicolon
-    {\bf EulerianTrail}($G$, $s$)
-    \BlankLine
-    Sort each adjacency list of $G$'s in ascending order\;\label{algln:hierholzer-dfs-sort-adj-lists}
-    Let \KwPath be a new doubly linked list\;
-    \KwDfs($G$, \KwPath, $s$)\;
-    \Return \KwPath\;
+\end{equation*}
+If we run Algorithm~\ref{alg:hierholzer-recursive-stack} on this graph, we get, in out main trail,
+\begin{equation*}
+\begin{tikzpicture}
+    [vertex/.style={circle, draw=blue!50, fill=blue!20, thick,
+                    inner sep=0pt, minimum size=6mm}]
+    \node[vertex] (s) {s};
+    \node[vertex] (u1) [right=of s] {u};
+    \node[vertex] (u2) [right=of u1] {u};
+    \node[vertex] (t) [right=of u2] {t};
     
-    \BlankLine
-    \BlankLine
-    {\bf DFS}($G$, \KwPath, $s$)
-    \BlankLine
-    \While{$G[s]$ is not empty}{\label{algln:hierholzer-dfs-while}
-        $v \leftarrow$ remove the first vertex from $G[s]$\;
-        \KwDfs($G$, \KwPath, $v$)\;
-    }
-    Add $s$ to the front of \KwPath\;
+    \draw [->, decorate, decoration={snake,amplitude=.4mm,segment length=2mm,post length=1mm}] (s) to (u1);
+    \draw [->, decorate, decoration={snake,amplitude=.4mm,segment length=2mm,post length=1mm}] (u1) to node [above] {1} (u2);
+    \draw [->, decorate, decoration={snake,amplitude=.4mm,segment length=2mm,post length=1mm}] (u2) to node [above] {2} (t);
+\end{tikzpicture}.
+\end{equation*}
+We want to add cycles to the main trail in such a way that we get, finally
+\begin{equation*}
+\begin{tikzpicture}
+    [vertex/.style={circle, draw=blue!50, fill=blue!20, thick,
+                    inner sep=0pt, minimum size=6mm}]
+    \node[vertex] (s) {s};
+    \node[vertex] (u1) [right=of s] {u};
+    \node[vertex] (u2) [right=of u1] {u};
+    \node[vertex] (u3) [right=of u2] {u};
+    \node[vertex] (u4) [right=of u3] {u};
+    \node[vertex] (t) [right=of u4] {t};
     
-    \caption{Hierholzer's algorithm implemented with DFS.}
-    \label{alg:hierholzer-dfs}
-\end{algorithm}
+    \draw [->, decorate, decoration={snake,amplitude=.4mm,segment length=2mm,post length=1mm}] (s) to (u1);
+    \draw [->, decorate, decoration={snake,amplitude=.4mm,segment length=2mm,post length=1mm}] (u1) to node [above] {1} (u2);
+    \draw [->, decorate, decoration={snake,amplitude=.4mm,segment length=2mm,post length=1mm}] (u2) to node [above] {3} (u3);
+    \draw [->, decorate, decoration={snake,amplitude=.4mm,segment length=2mm,post length=1mm}] (u3) to  node [above] {4}(u4);
+    \draw [->, decorate, decoration={snake,amplitude=.4mm,segment length=2mm,post length=1mm}] (u4) to node [above] {2} (t);
+\end{tikzpicture},
+\end{equation*}
+which is the lexically smallest Eulerian trail for this graph.
+Fortunately, this is the output if Algorithm~\ref{alg:hierholzer-recursive-stack} is run on this graph and the lexically smallest edge is taken at each step, as can be easily verified.
 
+%Since we make the \textsf{Walk} procedure always take the smallest edge, we work on the main trail from right to left.
+%That is, in traversing the main trail, at the last occurrence of vertex $u$, we find the cycle in Path 3, expand that single vertex into a cycle, and the main trail becomes
+%\begin{equation*}
+%\begin{tikzpicture}
+%    [vertex/.style={circle, draw=blue!50, fill=blue!20, thick,
+%                    inner sep=0pt, minimum size=6mm}]
+%    \node[vertex] (s) {s};
+%    \node[vertex] (u1) [right=of s] {u};
+%    \node[vertex] (u2) [right=of u1] {u};
+%    \node[vertex] (u3) [right=of u2] {u};
+%    \node[vertex] (t) [right=of u3] {t};
+%    
+%    \draw [->, decorate, decoration={snake,amplitude=.4mm,segment length=2mm,post length=1mm}] (s) to (u1);
+%    \draw [->, decorate, decoration={snake,amplitude=.4mm,segment length=2mm,post length=1mm}] (u1) to node [above] {1} (u2);
+%    \draw [->, decorate, decoration={snake,amplitude=.4mm,segment length=2mm,post length=1mm}] (u2) to node [above] {3} (u3);
+%    \draw [->, decorate, decoration={snake,amplitude=.4mm,segment length=2mm,post length=1mm}] (u3) to node [above] {2} (t);
+%\end{tikzpicture}
+%\end{equation*}
+%Now, while still at the last occurrence of $u$, we find that there is another cycle $u \rightsquigarrow u$ in Path 4.
+%We expand again to get the final Eulerian trail.
+%
+%In summary, we need to modify Algorithm~\ref{alg:hierholzer-walks}
+%in the following way to solve the Reconstruct Itinerary problem.
+%\begin{enumerate}
+%    \item Every time we pick the smallest from an adjacency list. That means, on Line~\ref{algln:hierholzer-walks-walk-choose-vertex} of the \textsf{Walk} procedure, we cannot remove an arbitrary vertex. Instead, we remove the smallest. This can be achieved by using a priority queue to hold the adjacency list, or simply sort the adjacency list.
+%    \item After the main trail is first constructed, we traverse it from right to left. If we find a cycle not included yet, we merge it the same way, that is, we replace the single vertex $u$ on the current trail by the cycle $u \rightsquigarrow u$. After merging, we stay at the right $u$ of the two endpoints of the cycle, continue the traversal.
+%\end{enumerate}
+%
+%DFS and BFS are common techniques of traversing a graph. Can we use them to implement Hierholzer's algorithm?
+
+One may have noticed that the digraph in the above example is not eulerian.
+It is semi-eulerian.
+It is worth pointing out that Hierholzer's algorithm, Algorithms~\ref{alg:hierholzer-recursive-general}, \ref{alg:hierholzer-recursive-stack}, \ref{alg:hierholzer-stack}, and \ref{alg:hierholzer-recursive-implicit-stack}, works equally well for semi-eulerian digraphs.
+Suppose the input digraph is semi-eulerian and that $s$ has one more out-degree than in-degree and $t$ has one more in-degree than out-degree.
+If we start at $s$, our main cycle (in this case, it's actually a non-cycle trail) must end at $t$.
+After removing edges in the main trail from the input semi-eulerian digraph, every vertex has equal in- and out-degrees.
+So, the precondition for recursing on the subgraphs is satisfied.
+In short, as long as we start from the right vertex, Hierholzer's algorithm finds the Eulerian cycle (trail) for the input eulerian (semi-eulerian) digraph.
+
+%For a simple graph $0 \to 1 \to 2$, we start DFS at 0, whose out-degree is one more than whose in-degree.
+%We record the path (DFS tree) as DFS runs.
+%When we all recursive calls issued when visiting a vertex complete, we put that vertex to the front of the path.
+%In this simple case, we correctly obtain the Eulerian trail $(0, 1, 2)$.
+%
+%Contrary to common DFS, we need to visit a vertex multiple times. 
+%In fact, as illustrated in the example above, a vertex is put on the trail as many times as its out-degree.
+%So, same as before, when we run DFS on a vertex $u$, we pick one edge $(u, v)$, and delete it from the adjacency list.
+%We recursively call DFS on $v$. 
+%For $u$, if there are $k$ outgoing edges $(u, v_1), \cdots, (u, v_k)$, we recursively call DFS for each of its outgoing edge.
+%After each recursive call returns, we need to put $u$ to the front of the path.
+%
+%Let us look at the simple example below.
+%\begin{equation*}
+%\begin{tikzpicture}
+%    [vertex/.style={circle, draw=blue!50, fill=blue!20, thick,
+%                    inner sep=0pt, minimum size=6mm},
+%     nonfillvertex/.style={circle, inner sep=0pt,
+%                           minimum size=6mm}]
+%                           
+%    \node at (0, 0) [vertex] (0) {0};
+%    \node at (135:2) [vertex] (1) {1};
+%    \node at (2, 0) [vertex] (2) {2};
+%    \node at (90:2) [vertex] (3) {3};
+%    \node at (45:2) [vertex] (4) {4};
+%    \draw [->] (0) to [out=150, in=-60] (1);
+%    \draw [->] (1) to [out=-30, in=120] (0);
+%    \draw [->] (0) to (2);
+%    \draw [->] (0) to [out=105, in=-105] (3);
+%    \draw [->] (3) to [out=-75, in=75] (0);
+%    \draw [->] (0) to [out=60, in=-150] (4);
+%    \draw [->] (4) to [out=-120, in=30] (0);
+%\end{tikzpicture}
+%\end{equation*}
+%The lexically smallest Eulerian trail for this graph is $(0, 1, 0, 3, 0, 4, 0, 2)$.
+%Suppose we always take the smallest edge, the call sequence would be
+%\begin{equation*}
+%\begin{tabular}{l}
+%\verb|DFS(0)|\\
+%\verb|  DFS(1)|\\
+%\verb|    DFS(0)|\\
+%\verb|      DFS(2)|\\
+%\verb|      DFS(3)|\\
+%\verb|        DFS(0)|\\
+%\verb|          DFS(4)|\\
+%\verb|            DFS(0)|
+%\end{tabular}
+%\end{equation*}
+%And the result is the correct lexically smallest Eulerian trail.
+%
+%The \textsf{DFS} procedure given in Algorithm~\ref{alg:hierholzer-dfs} implements the above idea.
+%It is used by the main algorithm that finds the lexically smallest Eulerian trail of a given Euler or semi-Euler graph.
+%On Line~\ref{algln:hierholzer-dfs-sort-adj-lists}, we sort the adjacency lists so that we can pick the smallest vertex each time. 
+%
+%\begin{algorithm}[tb]
+%    \SetKwData{KwPath}{path}
+%    \SetKwFunction{KwDfs}{DFS}
+%    \DontPrintSemicolon
+%    {\bf EulerianTrail}($G$, $s$)
+%    \BlankLine
+%    Sort each adjacency list of $G$'s in ascending order\;\label{algln:hierholzer-dfs-sort-adj-lists}
+%    Let \KwPath be a new doubly linked list\;
+%    \KwDfs($G$, \KwPath, $s$)\;
+%    \Return \KwPath\;
+%    
+%    \BlankLine
+%    \BlankLine
+%    {\bf DFS}($G$, \KwPath, $s$)
+%    \BlankLine
+%    \While{$G[s]$ is not empty}{\label{algln:hierholzer-dfs-while}
+%        $v \leftarrow$ remove the first vertex from $G[s]$\;
+%        \KwDfs($G$, \KwPath, $v$)\;
+%    }
+%    Add $s$ to the front of \KwPath\;
+%    
+%    \caption{Hierholzer's algorithm implemented with DFS.}
+%    \label{alg:hierholzer-dfs}
+%\end{algorithm}
+
+We state and prove the correctness of solving the Reconstruct Itinerary problem using our implementations of Hierholzer's algorithm.
+Because Algorithm~\ref{alg:hierholzer-recursive-general} doesn't specify the data structure for the sequence container, nor does it specify which vertex to start the recursive search, we only discuss the more concrete implementations in Algorithms~\ref{alg:hierholzer-recursive-stack}, \ref{alg:hierholzer-stack}, and \ref{alg:hierholzer-recursive-implicit-stack}.
+We assume that in these algorithms, vertices are taken (and deleted) from the adjacency lists in lexical order.
+Moreover, the main role of Algorithm~\ref{alg:hierholzer-recursive-stack} is to bridge the more intuitive Algorithm~\ref{alg:hierholzer-recursive-general} and the more difficult Algorithms~\ref{alg:hierholzer-stack} and \ref{alg:hierholzer-recursive-implicit-stack}, the latter two being equivalent.
+So, we only discuss Algorithms~\ref{alg:hierholzer-stack} and \ref{alg:hierholzer-recursive-implicit-stack}.
 \begin{proposition}
-    Algorithm~\ref{alg:hierholzer-dfs} finds the lexically smallest Euler trail of the given graph.
+    Assuming vertices in one adjacency list are taken in order, Algorithms~\ref{alg:hierholzer-stack} and \ref{alg:hierholzer-recursive-implicit-stack} find the lexically smallest Eulerian trail for the input eulerian or semi-eulerian digraph, given the correct starting vertex.
 \end{proposition}
 \begin{proof}
+    We already knew that Hierholzer's algorithm finds an Eulerian trail for the input digraph. So, we only need to show that the one we find in these algorithms are smallest lexically.
+    
     We prove by induction. The inductive hypothesis is that if the procedure finds the lexically smallest Euler trail for a graph $G$, then it finds the lexically smallest Euler trail for $G'$, which is constructed by adding a cycle $u \rightsquigarrow u$ to $G$.
 
     For the base case, if $G$ contains only the main Euler trail\slash cycle $s \rightsquigarrow t$ or
     $s \rightsquigarrow s$, it is easy to verify that
-    the procedure finds the trail in \textsf{path}. And because it is the only trail, it is lexically smallest.
+    the procedure finds the lexically smallest trail.
+    Since any eulerian or semi-eulerian digraph can be constructed by adding cycles to the main cycle step by step, our induction works.
 
-    Suppose the procedure in Algorithm~\ref{alg:hierholzer-dfs} finds the lexically smallest Euler trail for $G$. We add a cycle $(u, x, \cdots, y, u)$ to $G$ to get $G'$. (It is possible that the cycle has only one vertex other than $u$, that is, $x = y$.)
-    When DFS($u$) is executed, the while-loop on Line~\ref{algln:hierholzer-dfs-while} will now execute one more iteration, and recursively calls DFS($u$), DFS($x$), $\cdots$, DFS($y$), DFS($u$), $\cdots$.
-    The Eueler trail for $G$, $P = \cdots, u, \cdots$, now expands to 
-    $P' = \cdots, u, x, \cdots, y, u, \cdots$.
-    $P'$ is an Euler trail of $G'$.
-
-    For any other cycle $u \rightsquigarrow u$ in $G$, if it is lexically smaller than $(u, x, \cdots, y, u)$,
-    it will be called in an early iteration of the while-loop prioer to DFS($x$) is called. 
-    So, this cycle appears before $(u, x, \cdots, y, u)$ in $P'$.
-    If it is lexically larger than $(u, x, \cdots, y, u)$, it will be called after DFS($x$), so it appears after $(u, x, \cdots, y, u)$ in $P'$.
-    The way the new cycle $(u, x, \cdots, y, u)$ is added to $P$ ensures that $P'$ is the lexically smallest Euler trail of $G'$, since $P$ is lexically smallest.
+    Suppose the procedure in Algorithm~\ref{alg:hierholzer-stack} finds the lexically smallest Euler trail for $G$ in $P$. We add a cycle $C = (u, \cdots, u)$ to $G$ to get $G'$.
+    $P$ contains $u$ one or more times.
+    \begin{equation*}
+    \begin{tikzpicture}
+        [vertex/.style={circle, draw=blue!50, fill=blue!20, thick,
+                        inner sep=0pt, minimum size=6mm}]
+        \node at (0, 0) [vertex] (u) {u};
+        \draw [->] (u) to [out=0, in=135] (2, -0.75);
+        \draw [->] (-2, -0.75) to [out=45, in=180] (u);
+        \draw [->] (u) .. controls (135:2cm) and (45:2cm) .. (u);
+        \draw [->] (u) .. controls (135:4cm) and (45:4cm) .. (u);
+        \draw [->, dashed, thick] (u) .. controls (-135:3cm) and (-45:3cm) .. (u);
+    \end{tikzpicture}
+    \end{equation*}
+    The added cycle is shown in dashed line in the graph above.
+    The lexically smallest Eulerian trail for $G'$ is obtained by merging $C$ into $P$ at the correct location.
+    Suppose in $G$ there are $u$-$u$ cycles $C_1, \cdots, C_k$ that are lexically $< C$ and $u$-$u$ cycles $C_{k+1}, \cdots, C_m$ that are lexically $> C$, $C$ should be inserted between $C_k$ and $C_{k+1}$.
+    And Algorithm~\ref{alg:hierholzer-stack} does this.
 \end{proof}
 
 
 
 \section{Shortest paths}
 \label{sec:shortest-paths}
+There are classical algorithms for variants of shortest paths problems.
+The weight of a path is most naturally defined as the total weight of all edges on that path, and in the case of unweighted graph, simply the number of edges.
+Often in Leetcode, we see a shortest path problem with a different definition of the path weight.
+These problems can usually be solved with some variant of one of the classical algorithms.
 
 The \href{https://leetcode.com/problems/path-with-minimum-effort/description/}{Path with Minimum Effort}
 is a variant of shortest path problem, in which the weight of a path is defined as the maximum edge weight
@@ -215,6 +588,7 @@ Storing a graph with $\Theta(mn)$ vertices and edges requires $\Theta(mn)$ space
 DFS has recursion depth $O(mn)$. So, the total extra space required by Algorithm~\ref{alg:min-effort-path-bs}
 is $O(mn)$.
 
+\paragraph{}
 Let us solve this problem in the graph algorithmic way.
 Let $S$ be the set of vertices that can be reached with max effort $w$.
 We increase $w$ and thus grow $S$ until vertex $(m-1, n-1)$ is in $S$.
@@ -265,6 +639,25 @@ The priority queue contains at most $4mn$ elements.
 The while loop executes $O(mn)$ times.
 So, the total running time is $O(N \log(N))$ in the average case, where $N=mn$.
 $O(mn)$ extra space is used in $S$ and $q$.
+
+
+\begin{problem}[Bus Routes]
+You are given an array $r$ representing bus routes where $r_i$ is a bus route that the $i$th bus repeats forever.
+For example, if $r_0 = [1, 5, 7]$, this means that the zeroth bus travels between the stops $1, 5, 7, 1, 5, 7, \cdots$
+forever. You start from the \textsf{source} stop and want to go to the \textsf{target} stop, traveling between bus stops by bus only.
+Find the least number of buses you must take to complete the trip. Return $-1$ if not possible.
+\end{problem}
+
+The topology of the graph in the \href{https://leetcode.com/problems/bus-routes/description/}{Bus Routes}
+problem is interesting. Each route is a subgraph that is a ring. The rings are connected by sharing a bus stop (node).
+Denote this digraph by $G$. $G$ is the most natural graph representation of the problem.
+Finding shortest paths in $G$ is easy---BFS does it.
+However, here we want the shortest path not in the sense of fewest bus stops, but the least number of transfers.
+
+We model the problem with a different graph representation, $G'$. In $G'$, each vertex represents a ring (bus route).
+Two vertices are connected by an undirected edge if they have any bus stop number in common.
+The \textsf{source} stop may be contained in multiple vertices, so is the \textsf{target} stop.
+So, we perform a multi-source multi-destination BFS on $G'$.
 
 
 

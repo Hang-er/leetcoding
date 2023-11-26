@@ -118,6 +118,7 @@ is thus $O((1 + \cdots + n)\log n) = O(n^2 \log n)$.
 \paragraph{Space complexity}
 The priority queue uses $\Theta(n)$ space. The temporary container holds at most $n$ elements and can be reused. The total space usage is thus $\Theta(n)$.
 
+\paragraph{}
 We are only asked to find the max score, not the set of groups. Simulating the group-forming process is expensive. We try to solve the problem without it.
 It's difficult to find the max score directly, but the problem has implicit bounds: $[0, n]$. We can try binary search in this range.
 So, the problem becomes one in which we test whether or not, given the input array, we can create a set of $m$ groups with increasing length.
@@ -261,6 +262,7 @@ subroutine, is given in Algorithm~\ref{alg:max-increasing-groups-bs}.
 Sorting takes $\Theta(n \log n)$ time. The \textsf{CanForm} subroutine uses constant space and runs in linear time. The binary search iteration is executed $\Theta(n)$ times. The total run time is $\Theta(n \log n)$.
 Besides sorting, constant extra space is used.
 
+\paragraph{}
 So far, we have worked with the array sorted in descending order, based on the greedy choice we made in Proposition~\ref{propos:max-increasing-groups-greedy-choice}.
 It turns out that we can also work with the array sorted in ascending order.
 We illustrate the idea visually again, by putting the particles in a table. 
@@ -325,6 +327,65 @@ In each iteration of the for loop, we attempt to create the next group in series
     \label{alg:max-increasing-groups-one-pass}
 \end{algorithm}
 
-\paragraph{Time and spce complexity}
+\paragraph{Time and space complexity}
 The running time of Algorithm~\ref{alg:max-increasing-groups-one-pass} is dominated by sorting and is $\Theta(n \log n)$.
 It uses constant extra space except for sorting.
+
+\section{Median of two sorted arrays}
+\label{sec:median-of-two-sorted-arrays}
+\begin{problem}[Median of Two Sorted Arrays]
+	Given two sorted arrays $a[0 \cdots m-1]$ and $b[0 \cdots n-1]$, find the median of all elements of $a$ and $b$.
+\end{problem}
+
+The \href{https://leetcode.com/problems/median-of-two-sorted-arrays/description/}{Median of Two Sorted Arrays}
+problem further requires the solution to run in $O(\log (m+n))$ time.
+
+Wee consider the more general case, finding the $k$th element. Formally, let $c[0 \cdots m+n-1]$ contain all elements of $a$ and $b$
+in sorted order, we want to find the value of $c_k$, the element at (zero-based) index $k$.
+The $k$th element will be either in $a$ or $b$. We try to search $a$ for the $k$th element first, using binary search since $a$ is sorted.
+We test if $a_r$ is the $k$th element. In $a$, there are $r$ elements that are $\le a_r$, so we need $k-r$ elements in $b$ that are $\le a_r$,
+which means $b_{k-r-1} \le a_r \le b_{k-r}$.
+If this condition is satisfied, then $a_r$ is the $k$th element and we are done.
+If not, if $a_r < b_{k-r-1}$, which means that there are fewer than $k$ elements in total that are $\le a_r$, so $a_r$ is $<$ the $k$th element.
+We only need to consider the subarray of $a$ to the right of $a_r$.
+If on the other hand, $b_{k-r} < a_r$, we consider the subarray of $a$ to the left of $a_r$.
+
+This idea of binary searching for the $k$th element is illustrated in Algorithm~\ref{alg:median-of-two-sorted-arrays}.
+Note that checking the condition $b_{k-r-1} \le a_r \le b_{k-r}$ should only be done after verifying that the indices are valid.
+In fact, this problem is hard because of the complexity in handling all the edge cases.
+
+\begin{algorithm}[tb]
+	\SetKw{KwAnd}{and}
+	\SetKw{KwOr}{or}
+	\DontPrintSemicolon
+	\tcp{$a$ and $b$ are nonempty arrays in sorted order.}
+	\tcp{Find, in $a$, the element at index $k$ of all elements of $a$ and $b$ in sorted order, $0 \le k < m+n$.}
+	\tcp{If the $k$th element does not exist in $a$, it must be in $b$.} 
+	{\bf Find}($a[0 \cdots m-1]$, $b[0 \cdots n-1]$, $k$)
+	\BlankLine
+	$p \leftarrow 0$\;
+	$q \leftarrow m-1$\;
+	\While{$p \le q$}{
+			$r \leftarrow \lfloor \frac{p+q}{2} \rfloor$\;
+			\lIf{$k - r < 0$}{$q \leftarrow r-1$}
+			\lElseIf{$k-r > n$}{$p \leftarrow r+1$}
+			\lElseIf{$(k-r = 0$ \KwOr $b_{k-r-1} \le a_r)$ \KwAnd $(k-r = n$ \KwOr $a_r \le b_{k-r})$}{\Return $a_r$}
+			\lElseIf{$k-r > 0$ \KwAnd $a_r < b_{k-r-1}$}{$p \leftarrow r+1$}
+			\lElse{$q \leftarrow r-1$}
+	}
+	\Return Not-Found\;
+	\caption{Find the $k$th element of sorted arrays $a$ and $b$.}
+	\label{alg:median-of-two-sorted-arrays}
+\end{algorithm}
+
+If the procedure in Algorithm~\ref{alg:median-of-two-sorted-arrays} returns ``Not Found'', we need to search for the $k$th element in
+$b$, by simply calling the same procedure and passing $b$ followed by $a$.
+Since we can find the $k$th element for any valid $k$, we can find the median.
+
+\paragraph{Time and space complexity}
+Algorithm~\ref{alg:median-of-two-sorted-arrays} runs in $\Theta(\log m)$ time and uses $\Theta(1)$ extra space. So, we can find the median, or
+the $k$th element for arbitrary $k$ in $O(\log m + \log n) = O(\log (m+n))$ time and constant extra space.
+
+\paragraph{}
+The same procedure in Algorithm~\ref{alg:median-of-two-sorted-arrays} can be written recursively.
+If we try to search $a$ and $b$ at the same time, handling the edge cases becomes considerably more difficult.
