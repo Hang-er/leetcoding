@@ -1,0 +1,251 @@
+\chapter{Sliding window}
+\label{ch:sliding-window}
+
+\begin{problem}[Minimum Window Substring]
+Given two strings $s$ and $t$ of lengths $m$ and $n$, respectively, return the minimum window substring of $s$ such that every character in $t$ (counting duplicates) is included in the window.
+If there is no such substring, return the empty string.
+\end{problem}
+
+The \href{https://leetcode.com/problems/minimum-window-substring/description/}{Minimum Window Substring} problem 
+is a typical one that is solved using the sliding-window method.
+We keep two pointers into the string $s$, which are the two ends of the sliding window.
+We move the right pointer until we have a valid window---one that contains the multiset of characters in $t$.
+Then, we move the left pointer until we no longer have a valid window. 
+Suppose that at this moment, the left and right pointers are at $i$ and $j$. We have found the minimum valid window whose right end is at $j$, $s[i-1 \cdots j]$.
+
+Suppose $s[L \cdots R]$ is the leftmost valid minimum window substring.
+When the right pointer arrives at $R$, suppose the left pointer is at $l$.
+If $l > L$, there must be a valid substring $s[l-1 \cdots r]$ where $r < R$ that contains the multiset of characters in $t$. 
+This contradicts our leftmost (and possibly minimum) assumption about $s[L \cdots R]$. So, $l \le L$.
+Then, when the right pointer arrives at $R$, we found a valid substring. We move the left pointer until $L+1$ to invalidate it. 
+We found a valid minimum window substring.
+
+In the above process, the sliding window moves like a caterpillar. The caterpillar sliding-window solution is given in Algorithm~\ref{alg:min-window-substr-caterpillar-sliding-window}.
+We use a hash map $h$ to keep the number of characters still needed.
+A negative value for character $c$ means surplus. That is,
+\begin{equation*}
+    h[c] = \text{occurrences of } c \text{ in } t - \text{occurrences of } c \text{ in window}.
+\end{equation*}
+We keep the count (including duplicates) of all the remaining characters in $r$. So,
+\begin{equation*}
+    r = \sum_{c} h[c] \cdot I(h[c] > 0),
+\end{equation*}
+where $I(h[c] > 0) = 1$ if $h[c] > 0$, 0 otherwise.
+The loop invariant for the outer \textsf{while} loop on Line~\ref{algln:min-window-substr-caterpillar-sliding-window-outer-loop} 
+of Algorithm~\ref{alg:min-window-substr-caterpillar-sliding-window} 
+is that $h$ and $r$ are kept correct for the substring $s[p \cdots q-1]$.
+
+\begin{algorithm}[tb]
+    \DontPrintSemicolon
+    {\bf MinWindowSubstr}($s[0\cdots m-1]$, $t[0\cdots n-1]$)
+    \BlankLine
+    Let $x$ be an empty string\;
+    Let $h$ be a hash map that contains character counts of $t$\;
+    $r \leftarrow n$\tcp*{number of remaining characters (counting duplicates)}
+    $p \leftarrow 0$\;
+    $q \leftarrow 0$\;
+    \While{$q < m$}{\label{algln:min-window-substr-caterpillar-sliding-window-outer-loop}
+        \If{$s[q] \in h$}{
+            \lIf{$h[s[q]] > 0$}{$r \leftarrow r-1$}
+            $h[s[q]] \leftarrow h[s[q]]-1$\;
+        }
+        $q \leftarrow q+1$\;
+        
+        \While{$r = 0$}{
+            \If{$s[p] \in h$}{
+                $a \leftarrow h[s[p]]$\;
+                $h[s[p]] \leftarrow h[s[p]]+1$\;
+                \If{$a = 0$}{
+                    $r \leftarrow r+1$\;
+                    Update $x$ to $s[p\cdots q-1]$ if needed\;
+                }
+            }
+            $p \leftarrow p+1$\;
+        }
+    }
+    \Return $x$\;
+    \caption{Caterpillar sliding-window solution to the minimum window substring problem.}
+    \label{alg:min-window-substr-caterpillar-sliding-window}
+\end{algorithm}
+
+Since we want to find a shortest substring, there is no need to increase the length of the window once we find one valid substring.
+We find a valid substring by first expanding through the right pointer then contracting through the left pointer.
+After that, we slide the window to the right, but never increase its size---only contracting when possible.
+This idea, call it contracting sliding window, is detailed in Algorithm~\ref{alg:min-window-substr-contracting-sliding-window}.
+Variables use in Algorithm~\ref{alg:min-window-substr-contracting-sliding-window} have the same meaning as in Algorithm~\ref{alg:min-window-substr-caterpillar-sliding-window}.
+Note that in the sliding phase of the algorithm, we move the left pointer at least one position (the \textsf{do}-\textsf{while} loop) if the right pointer is moved one position.
+This guarantees that the window can never expand.
+
+\begin{algorithm}[tb]
+    \SetKw{And}{and}
+    \DontPrintSemicolon
+    {\bf MinWindowSubstr}($s[0\cdots m-1]$, $t[0\cdots n-1]$)
+    \BlankLine
+
+    Let $h$ be a hash map that contains character counts of $t$\;
+    $r \leftarrow n$\;
+    $p \leftarrow 0$\;
+    $q \leftarrow 0$\;
+    
+    \tcp{First find a valid window}
+    \While{$q < m$ \And $r > 0$}{
+        \If{$s[q] \in h$}{
+	        \lIf{$h[s[q]] > 0$}{$r \leftarrow r-1$}
+        	$h[s[q]] \leftarrow h[s[q]]-1$\;
+        }
+        $q \leftarrow q+1$\;
+    }
+    
+    \lIf{$r > 0$}{\Return empty string}
+    
+    \tcp{Then reduce the window to the smallest size}
+    \While{$r = 0$}{
+        \If{$s[p] \in h$}{
+            \lIf{$h[s[p]] \ge 0$}{$r \leftarrow r+1$}
+            $h[s[p]] \leftarrow h[s[p]] + 1$\;
+        }
+        $p \leftarrow p+1$\;
+    }
+    
+    $x \leftarrow s[p-1 \cdots q-1]$\;
+    
+    \tcp{Slide the window to the right, never increasing its size}
+    \While{$q < m$}{
+        \If{$s[q] \in h$}{
+            \lIf{$h[s[q]] > 0$}{$r \leftarrow r-1$}
+            $h[s[q]] \leftarrow h[s[q]]-1$\;
+        }
+        $q \leftarrow q+1$\;
+        
+        \Repeat{$r > 0$}{
+            \If{$s[p] \in h$}{
+                $a \leftarrow h[s[p]]$\;
+                $h[s[p]] \leftarrow h[s[p]]+1$\;
+                \If{$a \ge 0$}{$r \leftarrow r+1$}
+            }
+            $p \leftarrow p+1$\;
+            \lIf{$r = 0$}{$x \leftarrow s[p \cdots q-1]$}
+        }
+    }
+    \Return $x$\;
+    \caption{Contracting sliding-window solution to the minimum window substring problem.}
+    \label{alg:min-window-substr-contracting-sliding-window}
+\end{algorithm}
+
+\paragraph{Time and space complexity}
+The following analysis applies to Algorithms~\ref{alg:min-window-substr-caterpillar-sliding-window} and \ref{alg:min-window-substr-contracting-sliding-window}.
+To store and update the substring, we only need to keep the start and end indices (or an index and the size).
+So, it's a constant-time operation.
+The hash map operations are all $O(1)$ time in the average case.
+At every position of $p$ and $q$, we update the data structures in $O(1)$ time.
+So, the entire sliding-window process takes $O(m)$ time. 
+It also takes $O(n)$ time to get character counts of $t$ at the begining.
+So, the overall running time is $O(m+n)$ in the average case.
+An extra $O(n)$ space is used to store the hash map and pointers.
+
+\paragraph{}
+
+\begin{problem}[\href{https://leetcode.com/problems/continuous-subarrays/description/}{Continuous Subarrays}]
+\label{prob:flat-subarrays}
+Given an array of integers $A$. A subarray of $A$ is flat if any two numbers from that subarray differ by no more than 2.
+Find the total number of nonempty flat subarrays of $A$.
+\end{problem}
+
+For all $q$ in $0, \cdots, n-1$, let $A[p(q) \cdots q]$ be the longest flat subarray ending at $a_q$.
+That is, $p(q)$ is either $0$ or $|a_{p-1} - a_q| > 2$.
+Then, there are $q-p+1$ flat subarrays ending at $a_q$---those with starting index in $\{p, \cdots, q\}$.
+The notation $p(q)$ is a reminder that $p$ is a function of $q$.
+We drop the parentheses for brevity, and also for the fact that when $q$ moves in the index space, so does $p$.
+
+It is obvious that $p(q)$ is monotonically increasing.
+This is a necessary condition for applying the sliding window method.
+Because it implies that when the right endpoint of the sliding window advances, the left endpoint cannot go backward.
+
+Let us fill in the details how $p$ is updated when $q$ moves in the index space.
+Suppose we have a window whose endpoints are $p$ and $q$. This means that $A[p \cdots q]$ is the longest flat subarray ending at $a_q$.
+Now, the window expands by moving the right endpoint from $q$ to $q+1$.
+We have to move the left endpoint until the maximum and minimum of the window differ by less than or equal to 2.
+So, we need to query for the minimum and maximum of the sliding window.
+
+Suppose the \textsf{SlidingWindowMinMax} is a data structure that supports: expand (increment the right endpoint), contract (increment the left endpoint), query for min and max.
+We know that elements come in and go out of the window in FIFO order.
+So, we can use the MinQueue data structure we developed in Chapter~\ref{ch:intro} as the \textsf{SlidingWindowMin}.
+
+Algorithm~\ref{ds:slidingwindowmin} is one implementation of SlidingWindowMin. SlidingWindowMax is similar.
+Note that compared to MinQueue, the SlidingWindowMin doesn't keep the queue explicitly.
+The window is the queue and we can access any member of the queue by indexing into the subarray $A[p \cdots q]$.
+Please review the discussion of MinQueue in Chapter~\ref{ch:intro}.
+With SlidingWindowMinMax, we know how to update $p$ when $q$ moves and the Flat Subarrays problem can be solved.
+Algorithm~\ref{alg:flat-subarrays} gives details of the solution.
+
+\begin{algorithm}[tb]
+    \SetKwFunction{KwPushback}{pushback}
+    \SetKwFunction{KwPopback}{popback}
+    \SetKwFunction{KwPopfront}{popfront}
+    \SetKwFunction{KwEnqueue}{enqueue}
+    \SetKwFunction{KwDequeue}{dequeue}
+    \SetKwFunction{KwFront}{front}
+    \SetKwFunction{KwBack}{back}
+    \SetKwFunction{KwAdd}{add}
+    \SetKwFunction{KwRemove}{remove}
+    \SetKwFunction{KwMin}{min}
+    \SetKwBlock{DummyBlock}{}{} % to indent
+    \SetKw{KwClass}{class}
+    \SetKw{KwAnd}{and}
+
+    \DontPrintSemicolon
+    
+    \KwClass SlidingWindowMin\textless E\textgreater
+    \SetAlgoNoLine\DummyBlock{\SetAlgoLined
+        Let $d$ be an object of Deque\textless E\textgreater\;
+        
+        \KwAdd{$e$}:
+        \SetAlgoNoLine\DummyBlock{\SetAlgoVlined
+            \lWhile{$d$ is not empty \KwAnd $d.\KwBack{} > e$}{$d.\KwPopback{}$}
+            $d.\KwPushback{e}$\;
+        }
+        
+        \KwRemove{$e$}:
+        \SetAlgoNoLine\DummyBlock{\SetAlgoVlined
+            \lIf{$e = d.\KwFront{}$}{$d.\KwPopfront{}$}
+        }
+        
+        \KwMin{}:
+        \SetAlgoNoLine\DummyBlock{\SetAlgoVlined
+            \Return $d.\KwFront{}$\;
+        }
+    }
+    
+    \caption{SlidingWindowMin implementation using a monotonic deque. It is important to remember that the correctness depends on the FIFO order in the sliding window process.}
+    \label{ds:slidingwindowmin}
+\end{algorithm}
+
+\begin{algorithm}[tb]
+    \SetKwFunction{KwAdd}{add}
+    \SetKwFunction{KwRemove}{remove}
+    
+    \DontPrintSemicolon
+    
+    {\bf CountFlatSubarrays}$(A[0 \cdots n-1])$
+    \BlankLine
+    
+    $c \leftarrow 0$\;
+    Let $s$ be a SlidingWindowMinMax of integers\;
+    $p \leftarrow 0$\;
+    \For{$q \leftarrow 0$ \KwTo $n-1$}{
+        $s$.\KwAdd{$a_{q}$}\;
+        \While{$s.\max() - s.\min() > 2$}{
+            $s$.\KwRemove{$a_{p}$}\;
+            $p \leftarrow p+1$\;
+        }
+        $c \leftarrow c + (q-p+1)$\tcp*{number of flat subarrays ending at $a_q$}
+    }
+    \Return $c$\;
+    \caption{Counting the number of flat subarrays using SlidingWindowMin.}
+    \label{alg:flat-subarrays}
+\end{algorithm}
+
+\paragraph{Time and space complexity}
+All operations of the \textsf{SlidingWindowMin} are amortized $O(1)$ time, as is with MinQueue.
+So, with every move of $p$ or $q$ are $O(1)$ time operations. Since $p$ and $q$ can be moved at most $n$ times, the total running time of Algorithm~\ref{alg:flat-subarrays} is $O(n)$.
+It uses $O(n)$ extra space in the \textsf{SlidingWindowMin} data structure.

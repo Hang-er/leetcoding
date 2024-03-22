@@ -3,6 +3,387 @@
 
 My hope is that with a little bit of abstraction, generalization, and mathematical rigor, Leetcoding can be easier.
 
+Familiarity with elementary data structures is assumed.
+It is often the case that for a particular problem, we need to use multiple data structures (simple or composing), or augment a data structure.
+The latter case is usually more difficult because, from the requirement, it is not clear that certain data structure can be applied. 
+It can only be applied after augmented.
+For example, sliding window (Chapter~\ref{ch:sliding-window}) is a common technique. Elements come into and go out of the window in FIFO order.
+Often in the problem, we need to know the minimum and/or maximum value in the window.
+So, we somehow need a queue which we can query for the extreme values efficiently.
+We call this augment queue a \emph{MinQueue}. In addition to the queue operations, MinQueue needs to support the operation \textsf{min()} efficiently.
+
+We present several simple augmented data structures.
+The \emph{MinStack} is a stack that supports the query for the minimum element efficiently.
+A simple implementation of MinStack is that when an element is pushed to the stack, we keep with it the minimum of all elements below (including) it.
+This is given in Algorithm~\ref{ds:minstack-simple}.
+
+\begin{algorithm}[tb]
+    \SetKwFunction{KwPush}{push}
+    \SetKwFunction{KwPop}{pop}
+    \SetKwFunction{KwTop}{top}
+    \SetKwFunction{KwMin}{min}
+    \SetKwBlock{DummyBlock}{}{} % to indent
+    \SetKw{KwClass}{class}
+
+    \DontPrintSemicolon
+    
+    \KwClass MinStack\textless E\textgreater
+    \SetAlgoNoLine\DummyBlock{\SetAlgoLined
+        stack $s$\tcp*{contains pair of (E, E)}
+        
+        \KwPush{$e$}:
+        \SetAlgoNoLine\DummyBlock{\SetAlgoVlined
+            \lIf{$s$ is empty}{$s.\KwPush{\{e, e\}}$}
+            \Else{
+                $m \leftarrow s.\KwTop{}[1]$\;
+                $s$.\KwPush{$\{e, \min(e, m)\}$}\;
+            }
+        }
+        
+        \KwPop{}:
+        \SetAlgoNoLine\DummyBlock{\SetAlgoVlined
+            \Return $s.\KwPop{}[0]$\;
+        }
+        
+        \KwTop{}:
+        \SetAlgoNoLine\DummyBlock{\SetAlgoVlined
+            \Return $s.\KwTop{}[0]$\;
+        }
+        
+        \KwMin{}:
+        \SetAlgoNoLine\DummyBlock{\SetAlgoVlined
+            \Return $s.\KwTop{}[1]$\;
+        }
+    }
+    
+    \caption{API and simple implementation of the MinStack data structure.}
+    \label{ds:minstack-simple}
+\end{algorithm}
+
+In the simple implementation of MinStack, every element in the stack is accompanied by another---the minimum of all stack elements below (including) it.
+But do we really have to keep so much redundancy?
+For example, in the stack below,
+\begin{equation*}
+    \begin{tabular}{|c|}
+        $\vdots$\\
+        \hline
+        $(5, 2)$\\
+        \hline
+        $(4, 2)$\\
+        \hline
+        $(2, 2)$\\
+        \hline
+        $(6, 6)$\\
+        \hline
+        $(8, 6)$\\
+        \hline
+    \end{tabular}
+\end{equation*}
+we have three copies of 2 stored.
+Before anything less than 2 is pushed to the stack, we will have more copies of 2.
+In such case, we want to have only one copy to save space.
+
+Let us not keep the minimum with every element. Instead, we keep only one copy of an element in a second container, $c$, if it is a candidate for the minimum.
+For all possible future states of the stack, if element $e$ can be the minimum of a state, it is a candidate and we keep it in the container $c$. Otherwise, we don't.
+In the above example, 8, 6, and 2 will be kept in $c$, but 5 and 4 will not.
+
+Suppose in a push operation, $a$ is pushed to the stack.
+If there is any element already in the stack that is less than $a$, in no time now or in the future could $a$ be the minimum of the stack, because $a$ will be popped out of the stack before that element.
+Therefore, we keep a newly pushed element in $c$ if and only if it is less than or equal to all members of $c$.
+That is, $a \le c.\min()$.
+In addition, we require that the minimum of $c$ be the minimum of the stack at all times.
+So, the operation of getting the minimum of the stack becomes $c.\min()$, thus the container $c$ should support the $\min()$ operation efficiently.
+
+In a pop operation, if the element popped out is not the minimum, we need not update $c$.
+Otherwise, we delete the minimum from $c$.
+Because of this, if there are multiple elements equal to the minimum value, they all have to be added to $c$.
+
+Now, we see that $c$ needs to support the following operations:
+$\min()$, add an element that is less than or equal to its minimum member, and delete the minimum member.
+So, $c$ can be a monotonic (decreasing from bottom to top) stack, which supports all the above operations in $\Theta(1)$ time.
+
+This more space-efficient implementation of the MinStack data structure is given in Algorithm~\ref{ds:minstack-space-efficient}.
+The two implementations both support all operations in $\Theta(1)$ time.
+
+\begin{algorithm}[tb]
+    \SetKwFunction{KwPush}{push}
+    \SetKwFunction{KwPop}{pop}
+    \SetKwFunction{KwTop}{top}
+    \SetKwFunction{KwMin}{min}
+    \SetKwBlock{DummyBlock}{}{} % to indent
+    \SetKw{KwClass}{class}
+    \SetKw{KwOr}{or}
+
+    \DontPrintSemicolon
+    
+    \KwClass MinStack\textless E\textgreater
+    \SetAlgoNoLine\DummyBlock{\SetAlgoLined
+        stack $s$\tcp*{the actual stack}
+        stack $c$\tcp*{monotonically decreasing}
+        
+        \KwPush{$e$}:
+        \SetAlgoNoLine\DummyBlock{\SetAlgoVlined
+            $s.$\KwPush{$e$}\;
+            \lIf{$c$ is empty \KwOr $e \le c.\KwTop{}$}{$c.\KwPush{e}$}
+        }
+        
+        \KwPop{}:
+        \SetAlgoNoLine\DummyBlock{\SetAlgoVlined
+            $e \leftarrow s.\KwPop{}$\;
+            \lIf{$e = c.\KwTop{}$}{$c.\KwPop{}$}
+            \Return $e$\;
+        }
+        
+        \KwTop{}:
+        \SetAlgoNoLine\DummyBlock{\SetAlgoVlined
+            \Return $s.\KwTop{}$\;
+        }
+        
+        \KwMin{}:
+        \SetAlgoNoLine\DummyBlock{\SetAlgoVlined
+            \Return $c.\KwTop{}$\;
+        }
+    }
+    
+    \caption{API and space-efficient implementation of the MinStack data structure.}
+    \label{ds:minstack-space-efficient}
+\end{algorithm}
+
+It is well known that the queue data structure can be implemented with two stacks and that such implementation supports all queue operations in amortized $\Theta(1)$ time.
+The idea is as follows: we keep two stacks, inbound and outbound. 
+The enqueue operation pushes the element to the inbound stack and the dequeue operation pops from the outbound stack.
+When the outbound is empty, we pop each element of the inbound and push it to the outbound, thus reversing the order.
+The direction from the head to the tail of the queue is depicted below.
+\begin{equation*}
+    \begin{tikzpicture}
+        \draw (0, 0) rectangle +(2, 6);
+        \draw (4, 0) rectangle +(2, 6);
+        \draw[white, thick] (0, 6) rectangle node[black]{inbound} +(2, 1);
+        \draw[white, thick] (4, 6) rectangle node[black]{outbound} +(2, 1);
+            
+        \shadedraw[top color=green!10!white, bottom color=green!90!white] (0, 0) rectangle +(2, 0.75);
+        \shadedraw[top color=green!10!white, bottom color=green!90!white] (0, 0.75) rectangle +(2, 0.75);
+        \shadedraw[top color=green!10!white, bottom color=green!90!white] (0, 1.5) rectangle +(2, 0.75);
+        \shadedraw[top color=green!10!white, bottom color=green!90!white] (0, 2.25) rectangle +(2, 0.75);
+        \shadedraw[top color=green!10!white, bottom color=green!90!white] (0, 3) rectangle node{queue tail} +(2, 0.75);
+        \shadedraw[top color=green!10!white, bottom color=green!90!white] (4, 0) rectangle +(2, 0.75);
+        \shadedraw[top color=green!10!white, bottom color=green!90!white] (4, 0.75) rectangle +(2, 0.75);
+        \shadedraw[top color=green!10!white, bottom color=green!90!white] (4, 1.5) rectangle +(2, 0.75);
+        \shadedraw[top color=green!10!white, bottom color=green!90!white] (4, 2.25) rectangle node{queue head} +(2, 0.75);
+        
+        \draw[->, >={Stealth[length=5mm]}, very thick, blue] (4, 2.25) +(1, 0.15) -- (5, -1) -- node[above]{queue direction} (1, -1) -- (1, 3.15);
+    \end{tikzpicture}
+\end{equation*}
+The implementation is given in Algorithm~\ref{ds:queue-by-two-stacks}.
+
+\begin{algorithm}[tb]
+    \SetKwFunction{KwPush}{push}
+    \SetKwFunction{KwPop}{pop}
+    \SetKwFunction{KwTop}{top}
+    \SetKwFunction{KwEnqueue}{enqueue}
+    \SetKwFunction{KwDequeue}{dequeue}
+    % \SetKwFunction{KwHead}{head}
+    % \SetKwFunction{KwTail}{tail}
+    \SetKwBlock{DummyBlock}{}{} % to indent
+    \SetKw{KwClass}{class}
+    \SetKw{KwOr}{or}
+    \SetKwData{KwInbound}{inbound}
+    \SetKwData{KwOutbound}{outbound}
+
+    \DontPrintSemicolon
+    
+    \KwClass \textcolor{blue}{Queue}\textless E\textgreater
+    \SetAlgoNoLine\DummyBlock{\SetAlgoLined
+        Let \KwInbound be an object of \textcolor{blue}{Stack}\textless E\textgreater\;
+        Let \KwOutbound be an object of \textcolor{blue}{Stack}\textless E\textgreater\;
+        
+        \KwEnqueue{$e$}:
+        \SetAlgoNoLine\DummyBlock{\SetAlgoVlined
+            $\KwInbound.$\KwPush{$e$}\;
+        }
+        
+        \KwDequeue{}:
+        \SetAlgoNoLine\DummyBlock{\SetAlgoVlined
+            \lIf{\KwOutbound is not empty}{\Return $\KwOutbound.\KwPop{}$}
+            \While{\KwInbound is not empty}{
+                \KwOutbound.\KwPush{\KwInbound.\KwPop{}}
+            }
+            \Return \KwOutbound.\KwPop{}\;
+        }
+        
+%        \KwHead{}:
+%        \SetAlgoNoLine\DummyBlock{\SetAlgoVlined
+%            \Return \Kw\;
+%        }
+    }
+    
+    \caption{Implementing queue with two stacks. Prefixing the blue texts with Min gives the implementation of the MinQueue data structure.}
+    \label{ds:queue-by-two-stacks}
+\end{algorithm}
+
+Now imagine we use MinStack as the actual implementation of inbound and outbound in Algorithm~\ref{ds:queue-by-two-stacks} (It is a stack in the end.).
+What can we achieve?
+We can easily get the minimum of the queue, which is just the minimum of $\text{inbound}.\min()$ and $\text{outbound}.\min()$.
+So, if we replace the blue texts in Algorithm~\ref{ds:queue-by-two-stacks} with their Min- version, we obtain an efficient implementation of MinQueue.
+All operations are amortized $\Theta(1)$ time.
+
+We can implement MinQueue in other ways. One possible implementation keeps the element count in a tree map, in addition to the actual queue.
+The count of an enqueued element is incremented by one. 
+The count of a dequeued element is decremented by one, and if it becomes zero, we remove that element from the tree map.
+We query the tree map for the minimum and the maximum elements.
+In this implementation, we need $O(\log n)$ time for each of the MinQueue operations.
+
+The main idea of the MinStack implementation in Algorithm~\ref{ds:minstack-space-efficient} is that we keep candidates for the minimum element in a second container.
+Can we use the same idea to implement MinQueue?
+
+We note that every element enqueued is a candidate for the minimum element. 
+Suppose the enqueue operation is followed by dequeue operations until there is only one element in the queue.
+Now, that most recently enqueued element is the minimum for the single-element state of the queue.
+However, suppose $a$ is being enqueued and that $b$, which is greater than $a$, is already in the queue.
+At no time now or in the future could $b$ be the minimum, because $b$ will be dequeued before $a$.
+This means that every enqueue disqualifies zero or more candidates.
+
+Let us still denote the container for candidates by $c$.
+For the \textsf{enqueue}$(a)$ operation, we delete all members of $c$ that is greater than $a$, then add $a$ to $c$.
+For the dequeue operation, let the dequeued element be $a$.
+We need to remove $a$ from $c$, but only if at this time $c$ still contains $a$.
+At the time $a$ is dequeued, $c$ contains $a$ if and only if all elements enqueued after $a$ are greater than or equal to $a$, and this is true if and only if $a$ is equal to the minimum of the current queue.
+
+We again require that the minimum of $c$ be equal to the minimum of the queue at all times.
+So, for the dequeue operation, we remove the minimum of $c$ from $c$ if it is equal to the dequeued element.
+
+To summarize, the operations $c$ needs to support are: deleting all members greater than certain value, adding an element that is greater than or equal to all current members, getting the minimum value, and deleting the minimum value.
+If we let $c$ be monotonically increasing, we need push to the end, push to and pop from the front. So, we need a deque.
+The implementation is given in Algorithm~\ref{ds:minqueue}.
+
+\begin{algorithm}[tb]
+    \SetKwFunction{KwPushback}{pushback}
+    \SetKwFunction{KwPopback}{popback}
+    \SetKwFunction{KwPopfront}{popfront}
+    \SetKwFunction{KwEnqueue}{enqueue}
+    \SetKwFunction{KwDequeue}{dequeue}
+    \SetKwFunction{KwFront}{front}
+    \SetKwFunction{KwBack}{back}
+    \SetKwFunction{KwMin}{min}
+    \SetKwBlock{DummyBlock}{}{} % to indent
+    \SetKw{KwClass}{class}
+    \SetKw{KwAnd}{and}
+
+    \DontPrintSemicolon
+    
+    \KwClass MinQueue\textless E\textgreater
+    \SetAlgoNoLine\DummyBlock{\SetAlgoLined
+        Let $q$ be an object of Queue\textless E\textgreater\;
+        Let $d$ be an object of Deque\textless E\textgreater\;
+        
+        \KwEnqueue{$e$}:
+        \SetAlgoNoLine\DummyBlock{\SetAlgoVlined
+            $q.\KwEnqueue{e}$\;
+            \lWhile{$d$ is not empty \KwAnd $d.\KwBack{} > e$}{$d.\KwPopback{}$}
+            $d.\KwPushback{e}$\;
+        }
+        
+        \KwDequeue{}:
+        \SetAlgoNoLine\DummyBlock{\SetAlgoVlined
+            $e \leftarrow q.\KwDequeue{}$\;
+            \lIf{$e = d.\KwFront{}$}{$d.\KwPopfront{}$}
+            \Return $e$\;
+        }
+        
+        \KwMin{}:
+        \SetAlgoNoLine\DummyBlock{\SetAlgoVlined
+            \Return $d.\KwFront{}$\;
+        }
+    }
+    
+    \caption{MinQueue implementation using a queue and a monotonic deque.}
+    \label{ds:minqueue}
+\end{algorithm}
+
+So far, we have three implementations of the MinQueue data structure---using two MinStacks (Algorithm~\ref{ds:queue-by-two-stacks}), using a queue and a monotonic deque (Algorithm~\ref{ds:minqueue}), and using tree map for element counting.
+The first two achieve $\Theta(1)$ amortized running time for all MinQueue operations.
+The last has $O(\log n)$ running time for each operation.
+
+As we mentioned earlier, in the sliding window process, the window is a queue: Elements come and go in FIFO order.
+It is often the case that we want to know the minimum and/or maximum value of the window in the sliding window process.
+This is when a MinQueue (or MaxQueue, which is similar) can be useful.
+However, in the sliding window case, we don't need to keep the queue explicitly, because the window is the queue. And it is usually a subarray of an array defined by two indices. We can access the queue by directly indexing into the array.
+So, in this case, we implement the \emph{SlidingWindowMin} class by deleting the queue-keeping logic from a MinQueue implementation.
+SlidingWindowMin supports updates and query for the minimum.
+One implementation of SlidingWindowMin is given in Algorithm~\ref{ds:slidingwindowmin}, which solves Problem~\ref{prob:flat-subarrays}.
+
+It is common that we process a stream of numbers and want to keep the largest.
+But occasionally, we may need to keep the largest two.
+Algorithm~\ref{alg:largest-two-keeper} implements a small utility that keeps the largest two numbers given a stream of numbers as input.
+The idea is simple but the implementation can easily be incorrect. Using a priority queue is an overkill and slows things down.
+All operations are $\Theta(1)$ time. It uses only constant extra space.
+This utility is used in, for example, Problem~\ref{prob:tree-diameter}.
+\begin{algorithm}[tb]
+    \SetKwFunction{KwSee}{see}
+    \SetKwFunction{KwHasLargest}{hasLargest}
+    \SetKwFunction{KwHasSecondLargest}{hasSecondLargest}
+    \SetKwFunction{KwGetLargest}{getLargest}
+    \SetKwFunction{KwGetSecondLargest}{getSecondLargest}
+    \SetKwBlock{DummyBlock}{}{} % to indent
+    \SetKw{KwClass}{class}
+    \SetKw{KwNot}{not}
+    \SetKwData{KwLargest}{largest}
+    \SetKwData{KwSecondLargest}{secondLargest}
+    \SetKwData{KwLargestExists}{largestExists}
+    \SetKwData{KwSecondLargestExists}{secondLargestExists}
+    \SetKwData{KwTrue}{true}
+    \SetKwData{KwFalse}{false}
+
+    \DontPrintSemicolon
+    
+    \KwClass LargestTwoKeeper
+    \SetAlgoNoLine\DummyBlock{\SetAlgoLined
+        $\KwLargestExists \leftarrow \KwFalse$\;
+        $\KwSecondLargestExists \leftarrow \KwFalse$\;
+        $\KwLargest \leftarrow -\infty$\;
+        $\KwSecondLargest \leftarrow -\infty$\;
+        
+        \BlankLine
+        
+        \KwHasLargest{}: \Return \KwLargestExists\;
+        
+        \BlankLine
+        
+        \KwHasSecondLargest{}: \Return \KwSecondLargestExists\;
+        
+        \BlankLine
+        
+        \KwGetLargest{}: \Return \KwLargest\;
+        
+        \BlankLine
+        
+        \KwGetSecondLargest{}: \Return \KwSecondLargest\;
+        
+        \BlankLine
+        
+        \KwSee{$x$}:
+        \SetAlgoNoLine\DummyBlock{\SetAlgoVlined
+            \If{\KwNot \KwLargestExists}{
+                $\KwLargestExists \leftarrow \KwTrue$\;
+                $\KwLargest \leftarrow x$\;
+                \Return\;
+            }
+            \lIf{\KwNot \KwSecondLargestExists}{$\KwSecondLargestExists \leftarrow \KwTrue$}
+            \If{$x > \KwLargest$}{
+                $\KwSecondLargest \leftarrow \KwLargest$\;
+                $\KwLargest \leftarrow x$\;
+            }
+            \lElseIf{$x > \KwSecondLargest$}{$\KwSecondLargest \leftarrow x$}
+        }
+        
+    }
+    
+    \caption{API and implementation of the \textsf{LargestTwoKeeper} class. It oversees a stream of numbers and keeps the largest two of them.}
+    \label{alg:largest-two-keeper}
+\end{algorithm}
+
+
+
 \section{Prefix max}
 \label{sec:prefix-max}
 Some common techniques are used in many algorithmic problems, like the classical algorithms and ``standard'' data structures in a typical book on algorithms.

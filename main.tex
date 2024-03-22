@@ -1,6 +1,7 @@
 \documentclass{report}
 
 \usepackage{amsmath, amsthm, amssymb}
+\usepackage{IEEEtrantools}
 \usepackage{thmtools}
 \renewcommand{\listtheoremname}{List of Leetcode Problems}
 \usepackage[linesnumbered, vlined, boxed, algochapter]{algorithm2e} % figure option: number algorithms as figures
@@ -9,6 +10,7 @@
 \usepackage{graphicx} % Required for inserting images
 \usepackage{tikz}
 \usetikzlibrary{shapes,snakes}
+% \usetikzlibrary{arrows}
 \usetikzlibrary{arrows.meta}
 \usetikzlibrary{positioning}
 \usetikzlibrary{decorations.pathmorphing}
@@ -37,7 +39,10 @@
 
 \include{intro}
 \include{cycle_detection}
+\include{permutation}
+\include{bitops}
 \include{monotomic_stack}
+\include{sliding_window}
 \include{binary_search}
 \include{priority_queue}
 \include{graph}

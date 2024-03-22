@@ -1,2 +1,177 @@
 \chapter{Miscellaneous problems}
 \label{ch:misc}
+
+\begin{problem}[Leftmost Column with At Least a One]
+The input to the \href{https://leetcode.com/problems/leftmost-column-with-at-least-a-one/}{Leftmost Column with At Least a One} problem
+is an $m \times n$ binary matrix $A$, each row sorted.
+That is, for each row $i$, there exists an index $c_i$ ($0 \le c_i \le n$) such that the subarray $A[i][0 \cdots c_i-1]$ contains all zeros
+and the subarray $A[i][c_{i} \cdots n-1]$ contains all ones.
+We want to find the leftmost column that contains at least a one in that column.
+That is,
+\begin{equation*}
+    \min_{0 \le i < m} \{c_i\}.
+\end{equation*}
+If $A$ contains all zeros (no such column), output $-1$.
+\end{problem}
+
+It is easy to come up with a $\Theta(m \log n)$ solution to this problem, which binary searches each row.
+However, there is a simpler solution.
+To help explain, we add one column to the right of the matrix. A column with all ones.
+And we start at the top right position.
+We move to the leftmost position whose value is 1. Then we move down one row (in the same column), and repeat.
+We will end up in the bottom row and the column which is the leftmost column with at least a one in it.
+So, we find the solution.
+
+Though quite obvious, we prove the correctness by induction.
+The inductive hypothesis is that at each row $p$, we move to the left and stop at column $q$. 
+$q$ has the following property: it is the leftmost column with a one in it considering the submstrix of $A$ consisting of rows 0 through $i$.
+At the end, we find the leftmost column with a one for the entire matrix $A$.
+The solution is given in Algorithm~\ref{alg:leftmost-column-with-one}.
+It does not append the column with all ones to the right.
+
+\begin{algorithm}[tb]
+    \SetKw{KwAnd}{and}
+    \DontPrintSemicolon
+    {\bf LeftMostColumnWithOne}($A_{m \times n}$)
+    \BlankLine
+    
+    $j \leftarrow n-1$\;
+    \For{$i \leftarrow 0$ \KwTo $m-1$}{
+        \lWhile{$j-1 \ge 0$ \KwAnd $A[i][j-1] = 1$}{$j \leftarrow j-1$}
+    }
+    
+    \lIf{$j = n-1$ \KwAnd $A[m-1][j] = 0$}{\Return $-1$}
+    \Return $j$\;
+    \caption{Simple solution the the Leftmost Column with at Least a One problem.}
+    \label{alg:leftmost-column-with-one}
+\end{algorithm}
+
+We give another proof of correctness. Suppose column $c$ is one leftmost column with at least a one in it.
+And suppose that $A[i][c] = 1$. Then when the procedure arrives at row $i$. 
+Whatever column it is, we finally stop at column $c$ on row $i$.
+In the rest of the procedure, we could never move left.
+
+\paragraph{Run time analysis}
+We can move to the left at most $n-1$ times and downwards at most $m-1$ times.
+The total running time is thus $\Theta(m+n)$.
+
+\paragraph{}
+
+\begin{problem}[Paint Fence]
+We want to paint a fence with $n$ posts using $k$ colors. Each post is to be painted with one color, and no three or more consecutive posts should be painted the same color.
+How many ways can we paint the fence?
+\end{problem}
+
+The \href{https://leetcode.com/problems/paint-fence/description/}{Paint Fence} problem leaves the impression of dynamic programming, but it's quite difficult to come up with the recurrence relation.
+After a few attempts, I got the following.
+
+Let $f(j)$ be the number of ways of coloring the first $j$ posts,
+and let $g(j)$ be the number of ways of coloring the first $j$ posts such that the last two have the same color.
+We have $f(1) = k$ and $g(1) = 0$.
+It's also easy to get $f(2) = k^2$ and $g(2) = k$.
+
+For any given painting of the first $j-1$ posts, if the last two have different color, we are free to choose any of the $k$ colors to paint the $j$th post. If the last two have the same color, we can only choose from the rest $k-1$ colors.
+This gives us
+\begin{equation}
+    f(j) = k(f(j-1) - g(j-1)) + (k-1) g(j-1) = k f(j-1) - g(j-1).
+\end{equation}
+
+We calculate $g(j)$ now.
+For any given painting of the first $j-1$ posts, if the last two have different color, we have one way to color the $j$th post---paint it in the same color as the $j-1$st post. 
+If the last two have the same color, we cannot achieve the goal of painting the last two with the same color. It would be a violation of the no-three-consecutive rule.
+So,
+\begin{equation}
+    g(j) = f(j-1) - g(j-1).
+\end{equation}
+
+We can write the recurrence in a more compact way,
+\begin{equation}
+    \begin{bmatrix}
+        f_j \\
+        g_j
+    \end{bmatrix}
+    =
+    \begin{bmatrix}
+        k & -1\\
+        1 & -1
+    \end{bmatrix}
+    \begin{bmatrix}
+        f_{j-1} \\
+        g_{j-1}
+    \end{bmatrix}.
+    \label{eqn:paint-fence-recurrence-matrix}
+\end{equation}
+Here, we use subscripts for the index instead of parentheses.
+
+Based on recurrence (\ref{eqn:paint-fence-recurrence-matrix}), it is trivial to write down a $\Theta(n)$ time solution for the Paint Fence problem.
+
+A little transformation helps understand the problem better.
+Let $h(j) = f(j) - g(j)$, that is, it is the number of ways of coloring the first $j$ posts such that the last two have different colors.
+Let $A$ be the matrix in Eq.~(\ref{eqn:paint-fence-recurrence-matrix}), 
+Eq.~(\ref{eqn:paint-fence-recurrence-matrix}) can be rewritten as 
+\begin{equation}
+    \begin{bmatrix}
+        f_j \\
+        h_j
+    \end{bmatrix}
+    = P^{-1} A P 
+    \begin{bmatrix}
+        f_{j-1} \\
+        h_{j-1}
+    \end{bmatrix}
+    =
+    \begin{bmatrix}
+        k-1 & 1\\
+        k-1 & 0
+    \end{bmatrix}
+    \begin{bmatrix}
+        f_{j-1} \\
+        h_{j-1}
+    \end{bmatrix},
+    \label{eqn:paint-fence-recurrence-matrix-transformed}
+\end{equation}
+where
+\begin{equation*}
+    P = 
+    \begin{bmatrix}
+        1 & 0\\
+        1 & -1
+    \end{bmatrix}
+\end{equation*}
+is the base change matrix.
+From Eq.~(\ref{eqn:paint-fence-recurrence-matrix-transformed})
+we get
+\begin{equation}
+    f_j = (k-1) f_{j-1} + h_{j-1} = (k-1) f_{j-1} + (k-1) f_{j-2} = (k-1)(f_{j-1} + f_{j-2}).
+    \label{eqn:paint-fence-recurrence-nonmatrix}
+\end{equation}
+This defines a sequence in which any number is determined by the two numbers immediately preceding it.
+% It has nonmatrix form.
+
+Eq.~(\ref{eqn:paint-fence-recurrence-nonmatrix}) can be interpreted as below.
+We compute $f_j$ as the sum of $g_j$  and $h_j$.
+First, we compute $h_j$.
+If we paint the last post such that it has different color than the $(j-1)$st post,
+we can do it in $(k-1) f_{j-1}$ ways. So we have $h_j = (k-1) f_{j-1}$.
+Then, we compute $g_j$.
+If we paint the last post so that it has the same color as the $(j-1)$st post, 
+we need to make sure that the $(j-1)$st post and the $(j-2)$nd post have different colors before doing so.
+And for each such valid painting of the first $j-1$ posts, we have one way.
+So, in total, there are $h_{j-1}$ ways in which we can achieve it.
+So, $g_j = h_{j-1}$.
+Finally, we obtain $f_j$ as the sum of the two:
+$f_j = h_{j-1} + (k-1) f_{j-1}$.
+And because $h_{j-1} = (k-1) f_{j-2}$,
+we have $f_j = (k-1) (f_{j-1} + f_{j-2})$.
+
+Similarly, we can pick $g(j)$ and $h(j)$ as the basis and obtain
+\begin{align*}
+    g_j = h_{j-1},\\
+    h_j = (k-1) (g_{j-1} + h_{j-1}).
+\end{align*}
+This can be derived either from Eq.~(\ref{eqn:paint-fence-recurrence-matrix}) through a base change,
+or directly from the definitions of $g(j)$ and $h(j)$.
+We can go ahead and obtain $h_j = (k-1) (h_{j-1} + h_{j-2})$.
+
+I learned from a solution post that the sequence calculated in this problem is a \href{https://en.wikipedia.org/wiki/Lucas_sequence}{Lucas sequence}.
+So, if you want to dig deep, there is no upper bound on the amount of time you spend on one Leetcode problem.

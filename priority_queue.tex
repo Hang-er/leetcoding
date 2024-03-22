@@ -1,2 +1,114 @@
 \chapter{Priority queue}
 \label{ch:pq}
+
+\begin{problem}[\href{https://leetcode.com/problems/merge-k-sorted-lists/}{Merge K Sorted Lists}]
+Merge $k$ sorted linked lists into one linked list in sorted order.
+\end{problem}
+The merge subroutine is a key in the merge sort algorithm. It merges two sorted arrays into one array in sorted order.
+It runs in linear time. And since no random access (We advance to the next in sequence after the current is merged.) is performed, it doesn't matter whether the input is arrays or linked lists.
+
+Generalizing the merge subroutine to the case of more than two input sequences, we need to be able to find the smallest of a set of size $k$ that contains one element from each sequence.
+We use a priority queue.
+
+Algorithm~\ref{alg:merge-k-sorted-lists} uses a priority queue to solve the problem of merging $k$ sorted lists.
+The priority queue has size $\le k$ at any time. Every node from all input linked lists is added to and extracted from the priority queue exactly once.
+So, the total running time is $O(n \log k)$, where $n$ is the size of the merged list.
+\begin{algorithm}[tb]
+    \SetKwData{KwNode}{node}
+    \SetKwData{KwNext}{next}
+    \SetKwFunction{KwExtractMin}{extractMin}
+    
+    {\bf Merge}
+    \BlankLine
+    Let $q$ be a min priority queue\;
+    \ForEach{list in the input}{
+        Add its head node (if non-nil) to $q$\;
+    }
+    Create a new linked list with single node \KwNode\tcp*{Sentinel}
+    \While{$q$ is not empty}{
+        $n \leftarrow q.\KwExtractMin{}$\;
+        Add $n$ to the end of the newly created list\;
+        \lIf{$n$ has next}{Add $n.\KwNext$ to $q$}
+    }
+    \Return $\KwNode.\KwNext$;
+    \caption{Algorithm for merging $k$ sorted lists.}
+    \label{alg:merge-k-sorted-lists}
+\end{algorithm}
+
+The next problem is a variant of the Merge K Sorted Lists problem.
+\begin{problem}[\href{https://leetcode.com/problems/k-th-smallest-prime-fraction/description/}{K-th Smallest Prime Fraction}]
+Given sorted array $a$ of size $n$ that contains 1 and distinct prime numbers, consider all fractions of the form 
+$a_i / a_j$ where $0 \le i < j < n$, find the $k$th smallest fraction.
+\end{problem}
+
+For $i = 0, \cdots, n-2$, the sequence $\frac{a_i}{a_{n-1}}, \cdots, \frac{a_i}{a_{i+1}}$ is monotonically increasing.
+We have $n-1$ such sorted sequences. We merge them to find the $k$th smallest fraction.
+
+
+\begin{problem}[\href{https://leetcode.com/problems/minimum-cost-to-hire-k-workers/}{Minimum Cost to Hire K Workers}]
+Given $n$ workers each specified by a quality and a minimum wage expectation,
+we want to hire $k$ workers from them and pay the $k$ workers according to the following rules:
+\begin{enumerate}
+    \item Every worker must be paid at least their minimum wage expectation.
+    \item Every worker's pay must be directly proportional to their quality. That is, the wage over quality ratio is the same for all $k$ workers hired.
+\end{enumerate}
+Find the minimum cost to hire $k$ workers. That is, minimize their total wage.
+\end{problem}
+
+If $k$ workers have been selected and we want to pay them the least amount constrained by the two rules, how can we achieve that?
+According to the second rule, we pick a constant---the wage over quality ratio---and multiply it by the total qualities of all $k$ workers.
+According to the first rule, that constant has to be at least the largest wage-quality ratio of all $k$ workers.
+So, suppose the $k$ workers are $(q_1, w_1), \cdots, (q_k, w_k)$ and that the largest wage-quality ratio is $e = w_i / q_i$, then we pay them $e(q_1 + \cdots + q_k)$.
+
+Next, we tackle the problem of selecting $k$ workers out of the given $n$ workers.
+Formally, we want to select from the set of indices $\{1, \cdots, n\}$ a set of $k$ indices $\{i_1, \cdots, i_k\}$ such that the product of 
+$e(\{i_1, \cdots, i_k\}) = \max_{i \in \{i_1, \cdots, i_k\}}\{\frac{w_i}{q_i}\}$ and 
+$Q(\{i_1, \cdots, i_k\}) = \sum_{i \in \{i_1, \cdots, i_k\}} q_i$ is minimized.
+
+We want to know the largest wage-quality ratio of the selected workers. So let's consider the workers in the order of increasing wage-quality ratio. We renumber them 1 through $n$.
+To start with, we pick workers 1 through $k$. It's a good guess since it minimizes $e$.
+We then proceed from this first guess to iteratively minimize the product $eQ$.
+We consider the worker with the next higher wage-quality ratio, worker $k+1$.
+Then $e$ takes the value of the wage-quality ratio of worker $k+1$ and we have to kick out one worker in the set $\{1, \cdots, k\}$.
+Apparently (and unfortunately), we kick out the one with the highest quality.
+We put the qualities in a max priority queue for this purpose.
+
+This iterative minimization goes on.
+Suppose the worker with the largest index we pick is worker $i$, then $e$ is equal to the wage-quality ratio of worker $i$. 
+The rest $k-1$ workers should be selected from workers $1$ through $i-1$ in such a way that their total quality is minimized. Thus we should just take the $k-1$ workers with the lowest quality (which is again, unfortunate).
+
+Algorithm~\ref{alg:min-cost-to-hire-k-workers} details this iterative minimization approach.
+We use a max priority queue of size $k$ to keep the quality values. The variable \textsf{sum} always tracks the sum of all values in the priority queue.
+The initialization and iterative minimization steps run a total of $n$ iterations, each taking $O(\log k)$ time.
+So the total running time is $O (n \log k)$.
+We also use $O(k)$ extra space in the priority queue.
+\begin{algorithm}[tb]
+    \DontPrintSemicolon
+    \SetKwData{KwCost}{cost}
+    \SetKwData{KwPq}{pq}
+    \SetKwData{KwSum}{sum}
+    \SetKwFunction{KwExtractMax}{extractMax}
+    
+    Sort the $n$ workers by increasing wage-quality ratio\;
+    \tcp{Access a worker's quality and wage-quality ratio from the arrays $q$ and $r$}
+    Let \KwPq be a new max priority queue\;
+    $\KwSum \leftarrow 0$\tcp*{sum of qualities}
+    \tcp{Initialization}
+    \For{$i \leftarrow 0$ \KwTo $k-1$}{
+        $\KwSum \leftarrow \KwSum + q_i$\;
+        Add $q_i$ to \KwPq\;
+    }
+    $\KwCost \leftarrow r_{k-1} \cdot \KwSum$\;
+    \tcp{Iterative minimization}
+    \For{$i \leftarrow k$ \KwTo $n-1$}{
+        $\KwSum \leftarrow \KwSum - \KwPq.\KwExtractMax{}$\;
+        $\KwSum \leftarrow \KwSum + q_i$\;
+        Add $q_i$ to \KwPq\;
+        $\KwCost \leftarrow \min(\KwCost, r_i \cdot \KwSum)$\;
+    }
+    \Return \KwCost\;
+    
+    \caption{Algorithm for the Minimum Cost to Hire K Workers problem using a max priority queue.}
+    \label{alg:min-cost-to-hire-k-workers}
+\end{algorithm}
+

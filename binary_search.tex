@@ -1,6 +1,53 @@
 \chapter{Binary search}
 \label{ch:bs}
 
+\begin{problem}[\href{https://leetcode.com/problems/split-array-largest-sum/description/}{Split Array Largest Sum}]
+Given an array of nonnegative integers, split it into $k$ nonempty subarrays such that the largest sum of any subarray is minimized. Return this minimized largest subarray sum.
+\end{problem}
+This problem---minimizing the maximum of subarray sums---looks quite difficult.
+After quite some time, one might be able to come up with a dynamic programming solution that runs in $O(n^2)$ time.
+
+However, a related problem---can the given array be split into $k$ subarrays such that all subarray sums are less than or equal to a given number $s$---is much easier.
+We traverse the array and right before the sum of the subarray exceeds $s$, we split. In the end, we just check if the number of subarrays is $\le k$.
+Of course, if any single element is greater than $s$, such a split is impossible.
+This variant can be solved in $\Theta(n)$ time.
+Suppose we have a subroutine \textsf{canSplit} that solves this variant for input $a$, $k$, and $s$. It returns true or false.
+
+Now return to the original problem. The answer to this problem has an implicit range: it must be between 0 (inclusive) and sum of the entire array (inclusive).
+Suppose the answer to the original problem is $t$.
+$\textsf{canSplit}(a, k, s)$ returns false for all $s$ in the range $[0, t-1]$,
+and it returns true for all $s$ in $[t, \sum_{i=0}^{n-1} a_i]$.
+So, we binary search the range for the first number such that \textsf{canSplit} returns true.
+The algorithm is given in Algorithm~\ref{alg:bs-min-max-subarray-sum}.
+Its running time is $\Theta(n \log S)$, where $S$ is the sum of the input array.
+
+\begin{algorithm}[tb]
+    \DontPrintSemicolon
+    \SetKwFunction{KwCanSplit}{canSplit}
+    \SetKwInOut{Input}{input} \SetKwInOut{Output}{output}
+    
+    \Input{Nonnegative integer array $a[0 \cdots n-1]$ and positive integer $k$}
+    \Output{Minimum largest subarray sum if $a$ is split into $k$ subarrays}
+    \BlankLine
+    $p \leftarrow 0$\;
+    $r \leftarrow \sum_{i=0}^{n-1} a_i$\;
+    \While{$p < r$}{
+        $q \leftarrow \lfloor \frac{p+r}{2} \rfloor$\;
+        \lIf{\KwCanSplit{a, k, q}}{$r \leftarrow q$}
+        \lElse{$p \leftarrow q+1$}
+    }
+    \Return $p$\;
+    
+    \caption{Binary search solution to the \href{https://leetcode.com/problems/split-array-largest-sum/description/}{Split Array Largest Sum} problem.}
+    \label{alg:bs-min-max-subarray-sum}
+\end{algorithm}
+
+This algorithmic technique turns out to be a recurring theme in minimizing (maximizing) problems.
+It is the topic of this chapter.
+
+
+
+\section{The binary search method for maximizing\slash minimizing problems}
 Given a sorted array, binary search finds a member with the specified value in $\Theta(\log n)$ time, where $n$ is the length of the array.
 In one specialization of the problem, the input array contains only 0 and 1. That is, it has the form $[0, \cdots, 0, 1, \cdots, 1]$ of $m$ 0s followed by $n-m$ 1s, where $0 \le m \le n$.
 We search for the last occurrence of 0, or the first occurrence of 1. The results of the two differ by 1.
@@ -39,7 +86,7 @@ The original maximization problem is solved in Algorithm~\ref{alg:bs}.
     \label{alg:bs}
 \end{algorithm}
 
-\section{Max number of groups with increasing length}
+\subsection{Max number of groups with increasing length}
 \label{sec:max-increasing-groups}
 
 We rephrase the \href{https://leetcode.com/problems/maximum-number-of-groups-with-increasing-length/description/}{Maximum Number of Groups with Increasing Length}
@@ -331,9 +378,12 @@ In each iteration of the for loop, we attempt to create the next group in series
 The running time of Algorithm~\ref{alg:max-increasing-groups-one-pass} is dominated by sorting and is $\Theta(n \log n)$.
 It uses constant extra space except for sorting.
 
-\section{Median of two sorted arrays}
+
+
+\section{Other binary search problems}
+\subsection{Median of two sorted arrays}
 \label{sec:median-of-two-sorted-arrays}
-\begin{problem}[Median of Two Sorted Arrays]
+\begin{problem}[\href{https://leetcode.com/problems/median-of-two-sorted-arrays/description/}{Median of Two Sorted Arrays}]
 	Given two sorted arrays $a[0 \cdots m-1]$ and $b[0 \cdots n-1]$, find the median of all elements of $a$ and $b$.
 \end{problem}
 

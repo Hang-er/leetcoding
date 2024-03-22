@@ -1,5 +1,116 @@
 \chapter{Tree}
 \label{ch:tree}
 
+Trees are graphs with certain properties.
+This chapter mostly deals with rooted binary trees.
+They are nice recursive data structures---every node in a rooted binary tree is the root of a binary tree.
+As a result, there are standard recursive tree traversal methods.
+Most problems involving root binary trees are solved using recursive tree traversal.
+
 \section{Morris traversal}
 \label{sec:tree-morris-traversal}
+
+\section{Binary tree traversal}
+
+\begin{problem}[Amount of Time for Binary Tree to Be Infected]
+Given a binary tree and one node in the tree. At minute 0, an infection starts from that node. Each minute,
+a node becomes infected if (1) it is currently uninfected, and (2) it is adjacent to an infected node.
+Calculate the number of minutes needed for the entire tree to be infected.
+\end{problem}
+
+The \href{https://leetcode.com/problems/amount-of-time-for-binary-tree-to-be-infected/description/}{Amount of Time for Binary Tree to Be Infected}
+problem actually asks for the shortest paths from a single source in an unweighted graph.
+It is solved by simple BFS.
+But because the input is given as a tree, we need to convert it to an adjacency-list representation of graph first.
+
+Since we believe that every binary tree problem can be solved by traversing the tree, let us explore a tree-traversal solution.
+Let the binary tree be $T$ and the starting node be $t$.
+For the subtree rooted at $t$, it's easy to calculate when each node gets infected.
+If we know when the root of $T$ gets infected, it becomes easy to calculate when the entire tree gets infected.
+It's as simple as one pre-order traversal, as shown in Algorithm~\ref{alg:binary-tree-infection-preorder}.
+We assumed that the time of infection of a node is store as attribute $w$ in each node, initialized to $\infty$.
+
+\begin{algorithm}[tb]
+    \SetKwData{Left}{left}
+    \SetKwData{Right}{right}
+    \SetKwData{Nil}{nil}
+    \SetKwData{Root}{root}
+    \DontPrintSemicolon
+    {\bf preorder}($t$)
+    \tcp{Initial call: preorder($T.\Root$)}
+    \lIf{$t = \Nil$}{\Return}
+    \If{$t.\Left \ne \Nil$}{
+        $t.\Left.w \leftarrow \min(t.w + 1, t.\Left.w)$\;
+    }
+    \If{$t.\Right \ne \Nil$}{
+        $t.\Right.w \leftarrow \min(t.w + 1, t.\Right.w)$\;
+    }
+    preorder($t.\Left$)\;
+    preorder($t.\Right$)\;
+    \caption{Preorder traversal of the binary tree for the Amount of Time for Binary Tree to Be Infected problem.}
+    \label{alg:binary-tree-infection-preorder}
+\end{algorithm}
+
+However, we need to calculate the time of infection of the root node first.
+There is only one path from the root node to $t$ and it is through this path that the root node gets infected.
+By doing one traversal, we obtain the time of infection for each node on that path.
+Since the propagation direction is toward the root, we carry out the traversal in post-order.
+It is given in Algorithm~\ref{alg:binary-tree-infection-postorder}.
+
+\begin{algorithm}[tb]
+    \SetKwData{Left}{left}
+    \SetKwData{Right}{right}
+    \SetKwData{Nil}{nil}
+    \SetKwData{Root}{root}
+    \DontPrintSemicolon
+    
+    {\bf postorder}($t$)
+    \tcp{Initial call: postorder($T.\Root$)}
+    \lIf{$t = \Nil$}{\Return}
+
+    $t.w \leftarrow \infty$\;
+    
+    postorder($t.\Left$)\;
+    postorder($t.\Right$)\;
+
+    \lIf{$t.\Left \ne \Nil$}{$t.w \leftarrow \min(t.w, t.\Left.w + 1)$}
+    \lIf{$t.\Right \ne \Nil$}{$t.w \leftarrow \min(t.w, t.\Right.w + 1)$}
+
+    \caption{Postorder traversal of the binary tree for the Amount of Time for Binary Tree to Be Infected problem.}
+    \label{alg:binary-tree-infection-postorder}
+\end{algorithm}
+
+The original problem is solved by a post-order traversal followed by a pre-order traversal.
+Note that we need to find the max time of infection, and it can be kept during the second traversal---we don't need to traverse the tree a third just to get the max value.
+
+\begin{problem}[\href{https://leetcode.com/problems/distribute-coins-in-binary-tree/description/}{Distribute Coins in Binary Tree}]
+Given the root of a binary tree of $n$ nodes. The value stored in each node represents the number of coins in that node.
+And the total number of coins in the tree is $n$.
+
+In one move, we may move one coin from a node to an adjacent node, either parent to child or child to parent.
+Find the minimum number of moves required to distribute the coins so that every node has one coin.
+\end{problem}
+
+For node $t$, let $f(t)$ be the number of nodes (number of coins needed) in the subtree rooted at $t$ and let $g(t)$ be the number of coins in the subtree rooted at $t$.
+If the subtree rooted at $t$ has a surplus, $g(t) - f(t)$ coins will flow out of it.
+If the subtree rooted at $t$ has a deficit, $f(t) - g(t)$ coins will flow into it.
+Both directions of coin flow are through the edge connecting $t$ to its parent.
+Since we know that the root of the input tree has neither surplus or deficit, the fact that the root doesn't have a parent doesn't bother us in this discussion.
+
+The following two statements are equivalent:
+\begin{enumerate}
+    \item[\textbf{(a)}] Every node in the tree has one coin.
+    \item[\textbf{(b)}] For every node $t$ in the tree, $f(t) = g(t)$.
+\end{enumerate}
+It is easy to see that \textbf{(a)} implies \textbf{(b)}. 
+We use induction to show that \textbf{(b)} implies \textbf{(a)}.
+If $t$ is a leaf, then $f(t) = g(t)$ means that $t$ has one coin. 
+For nonleaf node $t$, by our induction hypothesis, every node in the subtree rooted at the left and right children (if not null) of $t$ has one coin. Then $f(t) = g(t)$ implies that $t$ has one coin, too.
+
+We move coins to make all subtrees have zero surplus and zero deficit.
+We define by one flow one coin passing through one edge. The number of moves is equal to the number of flows.
+So, the problem is asking the minimum number of flows to make $f(t) = g(t)$ for all $t$.
+To balance the subtree rooted at $t$, the minimum number of flows needed is $|f(t) - g(t)|$. And the flows are through the edge $e$ connecting $t$ to its parent.
+The minimum total number of flows needed is thus $\sum_{t} |f(t) - g(t)|$.
+The summation is interpreted as summing over all edges the flow through an edge, and is computed by a postorder traversal.
+

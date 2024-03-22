@@ -1,0 +1,535 @@
+\chapter{Bit operations}
+\label{ch:bit-ops}
+
+Exclusive or ($\oplus$) and logical and ($\land$) are the addition and multiplication of the prime field $\mathbb{F}_2$, so they are associative and commutative, and follow the distributive law.
+
+Some useful algorithm dealing with bits can be found at \url{http://aggregate.org/MAGIC/}.
+
+In this chapter, we need to perform bitwise operations on the binary representation of integers.
+We use \textsf{BAND}, \textsf{BOR}, \textsf{BXOR}, \textsf{BNOT} to denote bitwise and, or, exclusive or, and negate operations.
+The first three are binary operations, the last one, \textsf{BNOT} is unary.
+We also need the shift operations. \textsf{LSHIFT} (\textsf{RSHIFT}) shifts the binary representation a specified number of bits to the left (right).
+
+To get started, let us consider the problem of counting the number of set bits of a given natural number $n$.
+We can do it by repeatedly checking the lowest bit and right-shifting until the number becomes zero.
+Suppose the highest set bit is the $p$th bit. We thus need to check bits $0, \cdots, p$.
+The number of bitwise operations is proportional to $p+1$.
+
+We can do the bit counting in a less obvious but more efficient way.
+Observe that $\mathrm{BAND}(n, n-1)$ unsets the lowest set bit of $n$ while changing no other bit.
+As a result, Algorithm~\ref{alg:count-set-bits} counts the number of set bits of $n$ correctly.
+It uses a number of bitwise operations proportional to the number of set bits in $n$.
+A number is a power of two if it has only one set bit. So, this trick can quickly determine if a given number is a power of two.
+
+\begin{algorithm}[tb]
+    \DontPrintSemicolon
+    {\bf CountSetBits}($n$)
+    \BlankLine
+    $c \leftarrow 0$\;
+    \While{$n > 0$}{
+        $n \leftarrow \mathrm{BAND}(n, n-1)$\;
+        $c \leftarrow c+1$\;
+    }
+    \Return $c$\;
+    \caption{Counting the number of set bits of a natural number.}
+    \label{alg:count-set-bits}
+\end{algorithm}
+
+
+
+\section{Gray code}
+\label{sec:gray-code}
+
+\begin{problem}[Gray to binary]
+The problem \href{https://leetcode.com/problems/minimum-one-bit-operations-to-make-integers-zero/description/}{Minimum One Bit Operations to Make Integers Zero}\footnote{Hint: if you encounter this problem in a real interview, it means the interviewer hates you.}
+asks to transform a given number $n$ to zero using the following two types of one-bit operations any number of times:
+\begin{enumerate}
+    \item flip the lowest (rightmost) bit, and
+    \item flip the bit to the immediate left of the lowest set bit.
+\end{enumerate}
+The problem asks for the minimum number of operations to kill $n$.
+\end{problem}
+
+Though not relevant to solving this problem, as an exercise, we work out the bitwise expressions for the two allowed operations.
+Operation 1 is $n \rightarrow \mathrm{BXOR}(n, 1)$.
+Operation 2 is $n \rightarrow \mathrm{BXOR}(n, \mathrm{BXOR}(n, n-1)+1)$.
+If the lowest set bit of $n$ is the $p$th bit, $\mathrm{BXOR}(n, n-1)$ sets all bits $0, \cdots, p$ and unsets all bits $p+1, \cdots$. $\mathrm{BXOR}(n, n-1) + 1$ has only one set bit at the $(p+1)$st bit.
+This is how the second bitwise operation works.
+
+It is implied in the problem that we can kill any natural number using a series of the two operations.
+But this conclusion is not obvious.
+Let us work out some examples to get an idea of what the two operations do.
+First, note that applying Operation 1 two times to $n$, we get $n$.
+The same is true for Operation 2.
+And since we are looking at the minimum number of operations, it only makes sense to alternate the two operations.
+So, there are only two possible sequences of operations we need to check, one starting with Operation 1, the other starting with Operation 2.
+This is not a minimization problem as it appears.
+
+Starting with zero, since it has no set bit, we can only apply Operation 1 first. We get the following sequence:
+\begin{multline}
+    0 \xrightarrow{1} 1 \xrightarrow{2} 11 \xrightarrow{1} 10 \xrightarrow{2} 110 \xrightarrow{1} 111 \xrightarrow{2} 101 \xrightarrow{1} 100 \xrightarrow{2} \\
+    1100 \xrightarrow{1} 1101 \xrightarrow{2} 1111 \xrightarrow{1} 1110 \xrightarrow{2} 1010 \xrightarrow{1} 1011 \xrightarrow{2} 1001 \xrightarrow{1} 1000,
+    \label{eq:gray-seq-binary}
+\end{multline}
+or
+\begin{equation}
+    0, 1, 3, 2, 6, 7, 5, 4, 12, 13, 15, 14, 10, 11, 9, 8
+    \label{eq:gray-seq-decimal}
+\end{equation}
+in decimal.
+In sequence (\ref{eq:gray-seq-binary}), we label the type of operation above each arrow indicating next in sequence.
+It looks like we can get any natural number in this sequence.
+
+Denote the first operation by $T_1$ and the second by $T_2$.
+Because $T_1^{-1} = T_1$ and $T_2^{-1} = T_2$, for any number in sequence (\ref{eq:gray-seq-binary}), we can apply the operations in reverse order to get back to zero.
+For example, the number 3 is obtained by applying $T_1$ then $T_2$ to 0, then $T_1(T_2(3)) = 0$.
+
+So, if we conjecture that every natural number appears in the above sequence, it is guaranteed that we can kill any natural number with the two operations.
+Moreover, if we start from some number $n$ in the sequence and apply the two operations alternately, we will be traversing the sequence in a direction that depends on the first operation.
+One way of traversal will take us back to zero; the other goes to infinity.
+
+A closer look seems to show that the parity of the number of set bits alternates in sequence (\ref{eq:gray-seq-binary})---the first number in the sequence has an even number of set bits, the second has an odd number of set bits, the third has an even number of set bits, and so on.
+This observation is in fact a fact and the correctness is easily proved since both operations flip exactly one bit.
+
+So, in the sequence (\ref{eq:gray-seq-binary}), we reach a number by a series of operations, $T_1, T_2, T_1, T_2, \cdots$.
+If $n$ is in the sequence and it has an odd number of set bits, we must have applied an odd number of operations to get to $n$.
+So, the last operation in the series must be $T_1$.
+As a result, we can kill $n$ by the series of operations $T_1, T_2, T_1, T_2, \cdots$.
+The similar conclusion can be drawn if $n$ has an even number of set bits.
+
+So far, relying on the conjecture, we have a solution to the problem.
+We first count the number of set bits of $n$ to decide which operation to start with.
+Then, we apply the two operations alternately until reaching zero.
+For example, if $n=6$ is given. It is \verb|110| in binary and has an even number of set bits.
+We apply $T_2$ first, getting \verb|010|. Then, we apply $T_1$ to get \verb+011+, apply $T_2$ to get \verb|001|, and finally apply $T_1$ to get 0.
+
+However, if sequence (\ref{eq:gray-seq-binary}) is indeed a permutation of the set of natural numbers $\{0, 1, 2, \cdots, \}$, this solution can be very slow. 
+If $n$ is the one billionth number in the sequence, we will need one billion operations to kill it.
+
+Let us take a closer look at sequence (\ref{eq:gray-seq-binary}) by making it a table.
+In Table~\ref{tab:gray-seq}, the first column is index, the second column is the binary form of the first column, the third column is sequence (\ref{eq:gray-seq-binary}), starting from zero.
+We call it Gray sequence for reasons that will become clear later in this section.
+
+\begin{table}[tb]
+    \centering
+    \caption{The Gray sequence.}
+    \label{tab:gray-seq}
+    \begin{tabular}{|r|r|r|}
+        \hline
+        Index & Binary index & Gray code\\
+        \hline
+         0 & \verb+0000+ & \verb+0000+\\
+         1 & \verb+0001+ & \verb+0001+\\
+         \hline
+         2 & \verb+0010+ & \verb+0011+\\
+         3 & \verb+0011+ & \verb+0010+\\
+         \hline
+         4 & \verb+0100+ & \verb+0110+\\
+         5 & \verb+0101+ & \verb+0111+\\
+         6 & \verb+0110+ & \verb+0101+\\
+         7 & \verb+0111+ & \verb+0100+\\
+         \hline
+         8 & \verb+1000+ & \verb+1100+\\
+         9 & \verb+1001+ & \verb+1101+\\
+        10 & \verb+1010+ & \verb+1111+\\
+        11 & \verb+1011+ & \verb+1110+\\
+        12 & \verb+1100+ & \verb+1010+\\
+        13 & \verb+1101+ & \verb+1011+\\
+        14 & \verb+1110+ & \verb+1001+\\
+        15 & \verb+1111+ & \verb+1000+\\
+        \hline
+    \end{tabular}
+\end{table}
+
+Taking sequence (\ref{eq:gray-seq-binary}) as the definition of Gray sequence, it has the following property.
+\begin{lemma}\label{lemma:gray-seq-permutation-reflection-properties}
+    For $k \ge 1$, the first $2^k$ numbers in the Gray sequence, $S[0\cdots 2^k-1]$,
+    \begin{enumerate}
+        \item[(1)] is a permutation of $\{0, 1, \cdots, 2^k-1\}$.
+        \item[(2)] For $0 \le i < j$, $i + j = 2^k-1$, $S_i$ and $S_j$ have the same least significant $k-1$ bits (bits 0 through $k-2$). Bit $k-1$ of $S_j$ is 1.
+    \end{enumerate}
+\end{lemma}
+Note that bit $k-1$ of $S_i$ in (2) is 0 as implied by the permutation property (1).
+With the permutation property, we can speak of $k$-bit Gray sequence, $S^{(k)}$, as the first $2^k$ number in sequence (\ref{eq:gray-seq-binary}).
+Property (2), the reflection property, says that if we divide $S^{(k)}$ into two halves, the lowest $k-1$ bits of the sequence are reflected through the middle line.
+We prove Lemma~\ref{lemma:gray-seq-permutation-reflection-properties} in the following.
+\begin{proof}
+    We prove by induction. For $k=1$, it is easy to verify that both conditions are satisfied.
+    If the conditions are true for $k$, we know that $S[2^k-1] = 2^{k-1}$, that is, it has only one set bit, bit $k-1$.
+    This follows directly from the reflection property and the fact that $S[0] = 0$.
+    We apply $T_2$ to $S[2^k-1]$ to get $S[2^k]$, which has set bits at bits $k-1$ and $k$. 
+    That is, $S[2^k] = 2^{k} + 2^{k-1}$.
+    $S[2^k]$ and $S[2^k-1]$ have the same least significant $k$ bits (bits 0 through $k-1$). 
+    Bit $k$ of $S[2^k]$ is set.
+    
+    We get to $S[2^k-1]$ via $T_1$, and we get to the next of $S[2^k]$ via $T_1$, too.
+    This operation sets the lowest bit.
+    So, $S[2^k-2]$ and $S[2^k+1]$ have the same least significant $k$ bits.
+    Next, we get to $S[2^k-2]$ via $T_2$ and we get to the next of $S[2^k+1]$ via $T_2$.
+    This operation sets the second lowest bit.
+    So, $S[2^k-3]$ and $S[2^k+2]$ have the same least significant $k$ bits.
+    
+    In general, considering the lower $k$ bits, the reverse sequence $S[2^k-1 \cdots 0]$ and the sequence $S[2^k \cdots 2^{k+1}-1]$ are the same.
+    Because both start with $0 \cdots 0$ and Operation $T_1$.
+    $T_1^{-1} = T_1$ and $T_2^{-1} = T_2$, the sequence of operations $\{T_1, T_2, T_1, T_2, \cdots\}$ will take $S[2^k-1]$ to $S[0]=0$ following exactly the reverse sequence.
+    And this sequence of operations are known to not change any bit equal to or higher than bit $k$.
+    This proves the reflection property.
+    
+    Because $S[0\cdots 2^k-1]$ is a permutation of $\{0, \cdots, 2^k-1\}$, and considering the reflection property, $S[2^k \cdots 2^{k+1}-1]$ is a permutation of $\{0, \cdots, 2^k-1\} + 2^{k} = \{2^k, \cdots, 2^{k+1}-1\}$.
+    $S[0 \cdots 2^{k+1}-1]$ is thus a permutation of $\{0, \cdots, 2^{k+1}-1\}$.
+\end{proof}
+
+\begin{corollary}\label{corollary:gray-seq-ending-100}
+$S[2^k-1] = 2^{k-1}$. That is, the last number in $k$-bit Gray sequence $S^{(k)}$ has only one set bit, the MSB.
+\end{corollary}
+
+Lemma~\ref{lemma:gray-seq-permutation-reflection-properties} shows that Gray sequence can be constructed recursively.
+Suppose we have the $k$-bit Gray sequence $S^{(k)}$, we construct the $k+1$-bit Gray sequence by the following.
+\begin{enumerate}
+    \item Reflect (reverse) the sequence and append it to $S^{(k)}$. Denote the resulting sequence by $S'$. $S'$ contains $2^{k+1}$ numbers.
+    \item Prefix the old entries (the first $2^k$ numbers in $S'$) with 0. Prefix the new entries (the second $2^k$ numbers in $S'$) with 1.
+\end{enumerate}
+For example, from 1-bit Gray sequence $\{0, 1\}$, we generate 2-bit Gray sequence $\{00, 01, 11, 10\}$. The 3-bit Gray sequence so generated is $\{000, 001, 011, 010, 110, 111, 101, 100\}$.
+
+Given that the 1-bit Gray sequence is $\{0, 1\}$, the permutation property and the reflection property completely defines the $k$-bit Gray sequence for any $k\ge 1$.
+This recursion thus provides an alternative definition of Gray sequence. It is called the binary reflected Gray code (BRGC), for obvious reasons.
+
+Our first definition makes the Gray property clear---two successive values differ in only one bit.
+Lemma~\ref{lemma:gray-seq-permutation-reflection-properties} shows that the $k$-bit Gray sequence $S^{(k)}$ is a permutation of $\{0, 1, \cdots, 2^k-1\}$.
+So, it can be used as a binary encoding system.
+That is, number $x$, $0 \le x \le 2^k-1$, is represented in binary form by $S[x]$.
+
+If we use BRGC as the binary representation of natural numbers, we need conversion between BRGC and the common binary representation.
+In the end, we don't know how to do arithmetics in BRGC. It must be interesting to work the arithmetic out.
+
+Converting from binary to Gray (second to third column in Table~\ref{tab:gray-seq}) is equivalent to indexing into the Gray sequence---given $k$-bit number $x$, what is $S[x]$.
+Converting from Gray to binary (third to second column in Table~\ref{tab:gray-seq}) is the reverse---given $k$-bit number $y$, what is its index in the Gray sequence $S^{(k)}$.
+
+The Leetcode problem \href{https://leetcode.com/problems/minimum-one-bit-operations-to-make-integers-zero/description/}{Minimum One Bit Operations to Make Integers Zero} is actually converting from Gray to binary.
+Using the recursive definition of the Gray sequences, we can solve this problem.
+For the given binary representation $n$, if the highest set bit is bit $p$ (counting from bit 0), we know that the index of this number in the Gray sequence is between $2^p$ and $2^{p+1}-1$.
+We first search to the Gray code $10\cdots0$, where the set bit is bit $p$, whose index is $2^{p+1}-1$ according to Corollary~\ref{corollary:gray-seq-ending-100}.
+We then search backward for $n$, which, using the reflection property, is equivalent to searching (from zero) for the Gray code $m$, which is equal to $n$ except that its bit $p$ is unset.
+The difference between the number of steps taken in the two searches is the index of $n$ in the Gray sequence.
+The recursive algorithm for this solution is given in Algorithm~\ref{alg:recursive-gray-to-binary}.
+\begin{algorithm}[tb]
+    \SetKwFunction{KwGrayToBinary}{GrayToBinary}
+    \DontPrintSemicolon
+    {\bf GrayToBinary}($n$)
+    \BlankLine
+    \lIf{$n = 0$}{\Return 0}
+    $p \leftarrow $ highest set bit of $n$\tcp*{counting from bit 0}
+    $m \leftarrow $ unset bit $p$ of $n$\tcp*{other bits unchanged}
+    \Return $2^{p+1}-1 - \KwGrayToBinary(m)$\;
+    \caption{A recursive algorithm that converts gray code to binary number.}
+    \label{alg:recursive-gray-to-binary}
+\end{algorithm}
+
+Do simpler conversions between binary and Gray exist?
+The conclusion below is not obvious.
+\begin{proposition}\label{propos:binary-to-gray}
+Let $x$ be a $k$-bit binary number, $S^{(k)}[x] = \textsf{BXOR}(x, \textsf{RSHIFT}(x, 1))$.
+\end{proposition}
+\begin{proof}
+The proof is given by Will Orrick's answer at \url{https://math.stackexchange.com/a/426001}.
+
+Let $g^{(k)}(x) = \textsf{BXOR}(x, \textsf{RSHIFT}(x, 1))$.
+$g^{(k)}(x)$ is a function of $x$ on the domain $\{0, 1, \cdots, 2^k-1\}$.
+Its range is also in the set of $k$-bit numbers, so a subset of its domain.
+We write down $g^{(k)}(x)$ as the bitwise operation
+\begin{IEEEeqnarray*}{lrrrrr}
+& b_{k-1} & b_{k-2} & \cdots & b_{1} & b_{0}\\
+\oplus & 0 & b_{k-1} & \cdots & b_{2} & b_{1}\\
+\cline{1-6}
+& c_{k-1} & c_{k-2} & \cdots & c_{1} & c_{0},
+\end{IEEEeqnarray*}
+where $x$ is has bits $b_{k-1}\cdots b_{0}$ in binary form and $g^{(k)}(x) = c_{k-1}\cdots c_{0}$. 
+Each $b_i$ is a single bit, so is $c_i$.
+
+We show by induction on $k$ that $g^{(k)}(0), g^{(k)}(1), \cdots, g^{(k)}(2^k-1)$ is the Gray sequence $S^{(k)}$.
+For $k=1$, $g^{(1)}(0) = 0$, $g^{(1)}(1) = 1$. The sequence is indeed the Gray sequence $S^{(1)}$.
+
+If the result holds for $k$, let $x$ and $y$ be $k+1$-bit numbers such that $x<y$ and $x+y = 2^{k+1} - 1$.
+This means that every bit of $y$ is complement to the corresponding bit of $x$.
+Moreover, since $x<y$, the most significant bit of $x$ ($y$) is 0 (1).
+$g^{(k+1)}(x)$ is 
+\begin{IEEEeqnarray*}{lrrrrr}
+& b_{k} & b_{k-1} & \cdots & b_{1} & b_{0}\\
+\oplus & 0 & b_{k} & \cdots & b_{2} & b_{1},
+\end{IEEEeqnarray*}
+and $g^{(k+1)}(y)$ is
+\begin{IEEEeqnarray*}{lrrrrr}
+& \bar{b}_{k} & \bar{b}_{k-1} & \cdots & \bar{b}_{1} & \bar{b}_{0}\\
+\oplus & 0 & \bar{b}_{k} & \cdots & \bar{b}_{2} & \bar{b}_{1},
+\end{IEEEeqnarray*}
+where we denote the negate of a bit by a bar.
+Because $\neg a \oplus \neg b = a \oplus b$ for any $a, b \in \mathbb{F}_{2}$,
+$g^{(k+1)}(x)$ and $g^{(k+1)}(y)$ have the same lower $k$ bits.
+Bit $k$, the most significant bit, of $g^{(k+1)}(x)$ is 0; that of $g^{(k+1)}(y)$ is 1.
+
+From its definition, $g^{(k+1)}(x) = g^{(k)}(x)$ if $x$ is defined for both functions ($x$ can be represented in $k$ bits) and that a $k$-bit number is interpreted as a $k+1$-bit number by prefixing with a 0.
+So, the induction step actually constructs the $g^{(k+1)}(0), \cdots, g^{(k+1)}(2^{k+1}-1)$ from $g^{(k)}(0), \cdots, g^{(k)}(2^k-1)$ in the same way as the recursive definition of Gray sequence.
+So, what we construct are Gray sequences.
+\end{proof}
+
+Due to the permutation property, the function $S^{(k)}[x]$ is invertible. Its inverse is the Gray-to-binary conversion.
+How to calculate its inverse? It turns out to be not quite obvious, either.
+The Gray-to-binary conversion is given in Algorithm~\ref{alg:gray-to-binary}.
+\begin{algorithm}[tb]
+    \DontPrintSemicolon
+    {\bf GrayToBinary}($y=c_{k-1}\cdots c_{0}$, $k$)
+    \BlankLine
+    $x \leftarrow y$\;
+    \For{$i \leftarrow 1$ \KwTo $k-1$}{
+        $x \leftarrow \textsf{BXOR}(x, \textsf{RSHIFT}(y, i))$\;
+    }
+    \Return $x$\;
+    \caption{Gray to binary conversion. Given $k$ bits $c_{k-1} \cdots c_{0}$, find its index in the Gray sequence $S^{(k)}$.}
+    \label{alg:gray-to-binary}
+\end{algorithm}
+
+\begin{proposition}\label{propos:gray-to-binary}
+Algorithm~\ref{alg:gray-to-binary} finds the index of a $k$-bit pattern in the Gray sequence $S^{(k)}$.
+\end{proposition}
+\begin{proof}
+Again, the proof is given by Will Orrick's answer at \url{https://math.stackexchange.com/a/426001}.
+
+We use the same notation as in the proof of Proposition~\ref{propos:binary-to-gray}.
+Let $x = b_{k-1}\cdots b_{0}$ be a $k$-bit number.
+\begin{IEEEeqnarray*}{lrrrrr}
+& b_{k-1} & b_{k-2} & \cdots & b_{1} & b_{0}\\
+\oplus & 0 & b_{k-1} & \cdots & b_{2} & b_{1}\\
+\cline{1-6}
+& c_{k-1} & c_{k-2} & \cdots & c_{1} & c_{0},
+\end{IEEEeqnarray*}
+where $S^{(k)}[x] = c_{k-1} \cdots c_{0}$.
+The procedure in Algorithm~\ref{alg:gray-to-binary} does the following:
+\begin{IEEEeqnarray*}{lrrrrr}
+& c_{k-1} & c_{k-2} & \cdots & c_{1} & c_{0}\\
+& 0 & c_{k-1} & \cdots & c_{2} & c_{1}\\
+& \vdots & \vdots & \ddots & \vdots & \vdots\\
+& 0 & 0 & \cdots & c_{k-1} & c_{k-2}\\
+\oplus & 0 & 0 & \cdots & 0 & c_{k-1}\\
+\cline{1-6}
+& d_{k-1} & d_{k-2} & \cdots & d_{1} & d_{0}.
+\end{IEEEeqnarray*}
+We see that $d_0 = c_{0} \oplus c_{1} \oplus \cdots \oplus c_{k-1} = b_{0} \oplus b_{1} \oplus b_{1} \oplus b_{2} \oplus \cdots \oplus b_{k-2} \oplus b_{k-1} \oplus b_{k-1} \oplus 0 = b_{0}$.
+In general, $d_j = c_{j} \oplus c_{j+1} \oplus \cdots \oplus c_{k-1} = b_{j}$.
+
+So, the procedure finds $x$ given $S^{(k)}[x]$.
+\end{proof}
+
+
+Other Gray code related Leetcode problems are 
+\href{https://leetcode.com/problems/gray-code/description/}{Gray Code}.
+With knowledge presented in this section, solving these problems becomes a manageable task.
+
+\section{Other Bit Operation Problems}
+
+\begin{problem}[\href{https://leetcode.com/problems/score-after-flipping-matrix/description/}{Score after Flipping Matrix}]
+We are given an $m \times n$ binary matrix and are allowed two operations on it: flipping an entire row or flipping an entire column.
+The score of a matrix is the sum of all rows when each row is interpreted as a binary number.
+Find the maximum score after performing an arbitrary number of operations on the input matrix.
+\end{problem}
+
+We should set the most significant bits whenever possible. We first use row operations to transform the first column to all ones.
+Then we use column operations to make each column contain as many ones as possible.
+For example, if some column contains $k$ ones, we apply the column operation to that column if $k < m-k$.
+(Actually, since the column operations are allowed, we can, in the first step, apply row operations to transform the first column to all zeros, and obtain the same result.)
+
+We don't need to modify the input matrix to obtain the result.
+We work on the matrix column by column. We count the number of ones on a column after the row operations are performed. Then we decide whether or not to apply the column operation to that column.
+To count the number of ones after the row operations, note that if $a_{ij}$ is the same as $a_{i0}$ in the input, they will still be equal after row operations. 
+And since the row operations make $a_{i0}$ into 1, in this case, $a_{ij}$ contributes a 1.
+On the other hand, if $a_{ij}$ and $a_{i0}$ are different in the input, $a_{ij}$ is 0 after the row operations.
+So we use xor.
+
+Algorithm~\ref{alg:max-score-after-flipping-matrix} gives a straightforward implementation of the above solution to this problem. It runs in $\Theta(mn)$ time.
+\begin{algorithm}[tb]
+    \DontPrintSemicolon
+    \SetKwInOut{Input}{input}
+    \SetKwInOut{Output}{output}
+    
+    \Input{A binary matrix $A$ of size $m \times n$}
+    \Output{Max score after arbitrary row and column operations}
+    \BlankLine
+    $s \leftarrow m \cdot 2^{n-1}$\tcp*{Most significant bits all set}
+    \For{$j \leftarrow 1$ \KwTo $n-1$}{
+        $c_0 \leftarrow 0$\tcp*{count zeros on column $j$}
+        \lFor{$i \leftarrow 0$ \KwTo $m-1$}{
+            $c_0 \leftarrow c_0 + (a_{ij} \oplus a_{i0})$
+        }
+        $c_1 \leftarrow \max(c_0, m - c_0)$\;%\tcp*{count of ones on column $j$ after transformation}
+        $s \leftarrow s + c_1 \cdot 2^{n-1-j}$\;
+    }
+    \Return $s$\;
+    
+    \caption{The algorithm for the \href{https://leetcode.com/problems/score-after-flipping-matrix/description/}{Score after Flipping Matrix} problem without modifying the input matrix.}
+    \label{alg:max-score-after-flipping-matrix}
+\end{algorithm}
+
+\begin{problem}[\href{https://leetcode.com/problems/bitwise-or-of-all-subsequence-sums/description/}{Bitwise OR of All Subsequence Sums}]
+Given an array of nonnegative integers, find the result of bitwise OR of the sums of all subsequences of that array.
+\end{problem}
+
+The input array $a[0\cdots n-1]$ has $2^n$ subsequences, including the empty subsequence, because every element of $a$ can be present or absent in a subsequence.
+Each subsequence sums to a number, so, counting duplicates, there are $2^n$ subsequence sums. And we need to find the bitwise OR of these $2^n$ numbers.
+Bitwise OR is commutative and associative, and $\textrm{BOR}(x, x) = x$. So it makes no difference whether we bitwise OR all the $2^n$ numbers or only the distinct ones.
+
+The na\"ive approach takes $O(2^n)$ time and is too slow.
+We'd rather guess that the result has all lower bits (up to a certain bit) set since we are OR-ing so many numbers.
+The next proposition shows that the result is equal to the bitwise OR of only $2n$ numbers.
+So we can reduce the running time to $\Theta(n)$.
+
+\begin{proposition} \label{propos:bitwise-or-subseq-sums}
+Let $a[0 \cdots n-1]$ be an array of nonnegative integers, and let $s[0 \cdots n-1]$ be its prefix sum.
+Let $x$ be the result of bitwise OR of all elements of $a$, that is, $x = a_0 | \cdots | a_{n-1}$.
+Let $y$ be the result of bitwise OR of all elements of $s$.
+Let $z$ be the result of bitwise OR of all $2^n$ subsequence sums of $a$.
+Then $z = \mathrm{BOR}(x, y)$.
+\end{proposition}
+This remarkable result is all but intuitive.
+To better grasp its proof, it helps to try to come up with a counterexample. The effort will fail, of course.
+If bit $j$ is set in $z$ but not in $x | y$, that means none of $a_0, \cdots, a_{n-1}$ has that bit set.
+Then how can $z$ have bit $j$ set? It could be because two elements of $a$ have bit $j-1$ set. Since at least two elements of $a$ have bit $j-1$ set, there must be some prefix sum whose bit $j$ is set, too.
+Another possibility to set bit $j$ of $z$ is to have four elements of $a$ whose bit $j-2$ is set.
+For the similar reason, at least one prefix sum will have bit $j$ set.
+The enumeration goes on.
+The formal proof is given in the following.
+\begin{proof}[Proof of Proposition~\ref{propos:bitwise-or-subseq-sums}]
+It is obvious that every set bit in $x|y$ is also set in $z$. We prove the other ``inclusion''.
+
+Suppose bit $j$ is set in $z$. If any of $a_0, \cdots, a_{n-1}$ also has bit $j$ set, then $x$ has bit $j$ set, so does $x|y$. 
+The interesting case is when none of $a_0, \cdots, a_{n-1}$ has bit $j$ set.
+In this case, we consider the array $a'[0 \cdots n-1]$ where $a'_i$ is obtained by setting bits $j+1$, $j+2$, $\cdots$ of $a_i$ to 0.
+Since bit $j$ of $a_0, \cdots, a_{n-1}$ is 0, $a_0, \cdots, a_{n-1} < 2^{j}$ and $a'_0, \cdots, a'_{n-1} < 2^{j}$.
+For array $a'$, we define $s'$, $x'$, $y'$, and $z'$ similarly as for $a$.
+
+If bit $j$ of $z'$ is set, there exists a subsequence $a'_{i_1}, \cdots, a'_{i_k}$, whose sum we denote by $w$, has bit $j$ set.
+So $w \ge 2^j$.
+Now consider the prefix sums $s'_0, \cdots, s'_{i_k}$. It is monotonically increasing with $s'_0 = a'_0 < 2^j$ and $s'_{i_k} \ge w \ge 2^j$.
+Let $s'_p$ be the first in this sequence that is $\ge 2^j$, that is, $s'_{p-1} < 2^j$ and $s'_p = s'_{p-1} + a'_p \ge 2^j$.
+Since both $s'_{p-1}$ and $a'_p$ are $< 2^j$, $s'_{p-1} + a'_p < 2^{j+1}$. So $2^j \le s'_p < 2^{j+1}$, thus bit $j$ of $s'_p$ must be set. So bit $j$ of $y'$ and hence of $x' | y'$ is set.
+
+We have shown that if bit $j$ of $z'$ is set, then it is also set for $x' | y'$.
+Because higher bits (bits $j+1$, $j+2$, $\cdots$) have no effect on bit $j$ when adding numbers, the same can be said about $z$ and $x | y$.
+\end{proof}
+
+\begin{problem}[Single Number]
+The following problems are to be solved in $O(n)$ time using $O(1)$ extra space.
+\begin{enumerate}
+    \item \href{https://leetcode.com/problems/single-number/description/}{Single Number} Given an array of integers in which one number appears only once and every other number occurs twice. Find the number with single occurrence.
+    \item \href{https://leetcode.com/problems/single-number-ii/description/}{Single Number 2} Given an array of integers in which one number appears only once and every other number occurs three times. Find the number with single occurrence.
+    \item \href{https://leetcode.com/problems/single-number-iii/description/}{Single Number 3} Given an integer array in which two number appear exactly once and every other number appears twice. Find the two numbers with single occurrence.
+\end{enumerate}
+\end{problem}
+
+\paragraph{Single number}
+For the first problem, we simply run bitwise xor over the entire array to get the number of single occurrence.
+This follows from the properties of xor: associative, commutative, $x \oplus x = 0$, and $x \oplus 0 = x$.
+
+\paragraph{Single number 2}
+The other two variants of the first problem are quite difficult.
+In the second problem, if the array elements are interpreted as numbers in the prime field $\mathbb{F}_3$, then the sum of the entire array gives us the answer, in $\mathbb{F}_3$.
+This is not the case. However, it gives some useful hint.
+Imagine stacking the binary representations of the array elements into a matrix---each row being one integer in binary form, and consider the total number of set bits in a column, modulo 3.
+If the total number of set bits (modulo 3) in a column is 1, it must have come from the single number, so the corresponding bit is set in the single number.
+If the total number of set bits (modulo 3) in a column is 0, that corresponding bit is unset in the single number.
+These are the only two possibilities for the total number of set bits in a column.
+Since we know each bit of the single number, we have found it.
+
+The above solution to the second problem requires knowledge of the bit width of the integers.
+This is not a problem since in most cases, integers are represented in fixed width and we (the compiler) know the bit width given the type.
+% There are better solutions to this problem, but they require some advanced knowledge that I don't understand.
+% The interested readers should refer to the Editorial section of this problem in Leetcode.
+
+The key idea is to look at individual bits.
+If we run through the array and only look at bit $j$, counting the number of times bit $j$ is set.
+Of course we are only interested in the count modulo 3, so we interpret the count as a number in $\mathbb{F}_3$.
+In the process, the count can take all possible values---0, 1, and 2. But in the end, the count can only be 0 or 1, constrained by the problem's input.
+When we have completed the counting process, a count of 0 (1) means that bit $j$ is unset (set) in the single number.
+
+We use three numbers in $\mathbb{F}_2$ to represent the state of the counter, \textsf{nonce}, \textsf{once}, and \textsf{twice}.
+The meaning is that the counter's value is 0, 1, and 2, respectively.
+So, at any time, one and only one of the three variables has value 1, the other two being 0.
+Initially, $\textsf{nonce} = 1$.
+
+Remember that we only look at bit $j$. If we see $a_i$ and its bit $j$ is unset, \textsf{nonce}, \textsf{once}, and \textsf{twice} don't change.
+If its bit $j$ is set, we update them as follows: $\textsf{nonce} \leftarrow \textsf{twice}$, $\textsf{once} \leftarrow \textsf{nonce}$, and $\textsf{twice} \leftarrow \textsf{once}$.
+So the complete rule of updating is
+\begin{IEEEeqnarray}{rCrCl}
+    \textsf{nonce} &=& \textsf{twice} \cdot a_i &+& \textsf{nonce} \cdot (1 - a_i),\nonumber\\
+    \textsf{once} &=& \textsf{nonce} \cdot a_i &+& \textsf{once} \cdot (1 - a_i),\label{eq:single-number-2-update}\\
+    \textsf{twice} &=& \textsf{once} \cdot a_i &+& \textsf{twice} \cdot (1 - a_i).\nonumber
+\end{IEEEeqnarray}
+In the above, $a_i$ should be understood as only bit $j$ of the array element $a_i$. So it is a number in $\mathbb{F}_2$. All variables in the above equations are numbers in $\mathbb{F}_2$.
+So, we can substitute addition with xor, multiplication with and, and subtraction from 1 with negation.
+Once we have traversed the entire array, \textsf{once} is equal to bit $j$ of the single number.
+
+The good thing about bitwise operations is that individual bits don't interfere with each other.
+So, we let \textsf{nonce}, \textsf{once}, and \textsf{twice} be the multi-bit integers, Equation~(\ref{eq:single-number-2-update}) is still correct when the bitwise operation substitution stated above is made.
+After the traversal completes, we find the single number in \textsf{once}.
+
+The solution to the Single Number 2 problem is given in Algorithm~\ref{alg:single-number-2}.
+\begin{algorithm}[tb]
+    \DontPrintSemicolon
+    \SetKwInOut{Input}{input}
+    \SetKwInOut{Output}{output}
+    \SetKwData{KwNonce}{nonce}
+    \SetKwData{KwOnce}{once}
+    \SetKwData{KwTwice}{twice}
+    \SetKwData{KwOldNonce}{oldNonce}
+    \SetKwData{KwOldOnce}{oldOnce}
+    \SetKwData{KwOldTwice}{oldTwice}
+    
+    \Input{Integer array $a[0 \cdots n-1]$}
+    \Output{The number of single occurrence in $a$}
+    \BlankLine
+    $\KwNonce \leftarrow -1$\tcp*{All bits set in two's complement}
+    $\KwOnce \leftarrow 0$\;
+    $\KwTwice \leftarrow 0$\;
+    \ForEach{$x$ in $a$}{
+        $\KwOldNonce \leftarrow \KwNonce$\;
+        $\KwOldOnce \leftarrow \KwOnce$\;
+        $\KwOldTwice \leftarrow \KwTwice$\;
+        $\KwNonce \leftarrow (\KwOldTwice \land x) \oplus (\KwOldNonce \land \lnot x)$\;
+        $\KwOnce \leftarrow (\KwOldNonce \land x) \oplus (\KwOldOnce \land \lnot x)$\;
+        $\KwTwice \leftarrow (\KwOldOnce \land x) \oplus (\KwOldTwice \land \lnot x)$\;
+    }
+    \Return \KwOnce\;
+    
+    \caption{Solution to the Single Number 2 problem.}
+    \label{alg:single-number-2}
+\end{algorithm}
+
+\paragraph{Single number 3}
+In the third problem, let the two numbers of single occurrence be $x$ and $y$. Running bitwise xor over the entire array gives us $z = x \oplus y$.
+We then need to somehow find $x$. $y$ can then be obtained by $x \oplus z$.
+The idea is that since $x \ne y$, $z$ has at least one set bit. Let $j$ be any bit that is set in $z$.
+We divide the input array into two groups: one in which every number has bit $j$ set, the other in which every number has bit $j$ unset.
+$x$ and $y$ belong to different groups. Each such group contains one number of single occurrence and every other element occurs twice. So, this problem is reduced to the first problem.
+Algorithm~\ref{alg:single-number-3} gives the implementation.
+\begin{algorithm}[tb]
+    \DontPrintSemicolon
+    \SetKwInOut{Input}{input}
+    \SetKwInOut{Output}{output}
+    \SetKwData{KwMask}{mask}
+    
+    \Input{Integer array $a[0 \cdots n-1]$}
+    \Output{Two numbers of single occurrence in $a$}
+    \BlankLine
+    $z \leftarrow 0$\;
+    \lFor{$i \leftarrow 0$ \KwTo $n-1$}{
+        $z \leftarrow z \oplus a_i$
+    }
+    Find a set bit of $z$, denote by bit $j$\;
+    Let \KwMask be an integer with only bit $j$ set\;
+    $x \leftarrow 0$\;
+    \For{$i \leftarrow 0$ \KwTo $n-1$}{
+        \lIf{$\KwMask \land a_i \ne 0$}{$x \leftarrow x \oplus a_i$}
+    }
+    \Return $(x, x \oplus z)$\;
+    
+    \caption{Solution to the Single Number 3 problem.}
+    \label{alg:single-number-3}
+\end{algorithm}

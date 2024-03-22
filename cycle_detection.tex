@@ -195,12 +195,45 @@ Brent's algorithm is $\Theta(\mu + \lambda)$.
 \paragraph{Space complexity}
 This algorithm uses $\Theta(1)$ extra space.
 
-\section{Find the duplicate number}
-\label{sec:find-the-duplicate}
 
-\begin{problem}[Find the Duplicate Number]
+
+\section{Some cycle detection problems}
+\label{sec:cycle-detection-problems}
+
+We analyze a few Leetcode problems that can be reduced to cycle detection.
+The difficult part is to identify the given problem as cycle detection.
+We look for the ``Markov'' property---a sequence in which the value of one element only depends on its immediate predecessor---and whether the set of all possible values is finite.
+
+\subsection{Cleaning robot}
+\begin{problem}[\href{https://leetcode.com/problems/number-of-spaces-cleaning-robot-cleaned/}{Number of Spaces Cleaning Robot Cleaned}]
+A room is represented by a binary matrix of $m\times n$ tiles.
+A value of 0 means that the tile is empty while a value of 1 means that it contains an object.
+
+A cleaning robot starts at the top left corner of the room, which is known to be empty, and is facing right. The robot will continue heading straight until it reaches the edge of the room or it hits an object, after which it will turn 90 degrees clockwise and repeat this process. The starting tile and all tiles that the robot visits are cleaned by it.
+
+Find the number of tiles the robot cleans if it runs indefinitely.
+\end{problem}
+
+The robot will always be moving, either advancing or turning. 
+We need a stopping criterion, knowing that after which the robot will not be visiting new tiles.
+Will the robot repeat itself?
+
+The state of the robot is uniquely characterized by its position and direction. For the given matrix as input, if the current position and direction of the robot is known, we know its position and direction after one move.
+So, we use a 3-vector, $(x, y, d)$ where $d$ takes values from the set of four directions: right, down, left, up, to describe the state of the robot.
+There are $4mn$ possible states. The current state completely determines the next state. The initial state is known.
+So, it's a cycle detection problem.
+
+The problem asks for the number of unique $(x, y)$ pairs the robot visits.
+We run a cycle detection algorithm, and use some extra data structure to keep the $(x, y)$ pairs seen, for example, a set or a $m \times n$ boolean matrix will work.
+We don't have to run the cycle detection algorithm to its completion.
+For example, with Floyd's algorithm, when the tortoise and the hare first meet, the hare has covered all possible states on the path, and we can stop.
+
+\subsection{Find the duplicate number}
+The next problem can be solved in a few very different ways. In one of them, it is reduced to cycle detection.
+
+\begin{problem}[\href{https://leetcode.com/problems/find-the-duplicate-number/description/}{Find the Duplicate Number}]
 \label{prob:find-the-duplicate-number}
-In the problem \href{https://leetcode.com/problems/find-the-duplicate-number/description/}{Find the Duplicate Number},
+In the Find the Duplicate Number problem,
 we are given a 0-indexed array $a$ of length $n+1$ that contains numbers from the set $\{1, \cdots, n\}$ and 
 that only one number
 can appear more than one time, the duplicate number.
@@ -247,7 +280,7 @@ takes $\Theta(n)$ time to traverse the entire array $a$.
 The total running time is $\Theta(n \log n)$, which is pretty acceptable.
 Also, it only requires $O(1)$ extra space.
 
-\subsection{Reducing to cycle detection}
+\subsubsection{Reducing to cycle detection}
 It takes some really hard thinking to get a $\Theta(n)$ time solution.
 One helpful observation is that all the array elements are in the range $[1, n]$, which are valid indices into
 the array $a$. So, starting with $x_0 = 0$, we can form a sequence by letting $x_{i+1} = a[x_i]$.
@@ -269,7 +302,7 @@ to find the duplicate number.
 In this problem, with our notation for cycle detection, $\mu + \lambda \le n+1$. So, the running time is $\Theta(n)$
 using either Floyd's or Brent's algorithm. Also, only constant extra space is required.
 
-\subsection{The bit operation solution}
+\subsubsection{The bit operation solution}
 Let us not stop here though. In a variant of this problem, suppose that the duplicate number can appear only 
 exactly two times. That is, the array $a$ contains the entire set $\{1, \cdots, n\}$ with only one number having
 a second occurrence. Then, we can find the duplicate easily. We simply XOR the set $\{1, \cdots, n\}$

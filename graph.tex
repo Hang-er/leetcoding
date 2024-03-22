@@ -1,6 +1,11 @@
 \chapter{Graph}
 \label{ch:graph}
 
+In this chapter, we introduce a few graph theory concepts that are usually not covered in an introductory textbook on algorithms.
+The algorithms used for the concepts are elementary though and in many cases, simple DFS and BFS suffice.
+We also give solutions to variants of classic problems in graph theory, such as shortest paths problem.
+The solutions are usually variants of classic algorithms for these problems.
+
 \section{Eulerian cycle}
 \label{sec:eulerian-cycle}
 
@@ -659,15 +664,623 @@ Two vertices are connected by an undirected edge if they have any bus stop numbe
 The \textsf{source} stop may be contained in multiple vertices, so is the \textsf{target} stop.
 So, we perform a multi-source multi-destination BFS on $G'$.
 
+\begin{problem}[\href{https://leetcode.com/problems/find-the-safest-path-in-a-grid/description/}{Find the Safest Path in a Grid}]
+Given an $m \times n$ matrix $A$ where each entry is either $0$ or $1$. If $a_{ij} = 1$, it means that there is a thief at the grid point $(i, j)$. Otherwise, there is no thief.
+
+Initially, we are at the top left cell $(0, 0)$. We want to get to the bottom right cell $(m-1, n-1)$. In each step, we can move to any adjacent cell.
+
+The safeness factor of a path is defined as the minimum manhattan distance from any cell on the path to any thief in the grid. 
+Find the maximum safeness factor of all paths leading to the bottom right cell.
+There is at least one thief in the grid.
+\end{problem}
+
+We similarly define \emph{safeness factor} for a grid point as the minimum manhattan distance from that grid point to any thief.
+Then the safeness factor of a set of grid points is the minimum safeness factor of all grid points in the set.
+We can obtain the safeness factor of all grid points by running BFS starting from all thief-containing cells.
+It takes $\Theta(mn)$ time.
+
+This is not a typical graph problem because we associate a weight---the safeness factor---to every vertex, not to the edges.
+
+It is not straightforward to find the maximum safeness factor of all paths connecting $(0, 0)$ and $(m-1, n-1)$.
+However, given a safeness factor $s$, it is easy to verify whether we can find a path connecting the two corners within the given safeness factor.
+To this end, we mark all grid points whose safeness factor is $< s$ as inaccessible, and check if we can reach bottom right from top left by hopping through accessible adjacent cells.
+The maximum $s$ for which such a path exists is the answer.
+We can binary search!
+
+We can also solve this problem by applying the idea of BFS and Dijkstra's algorithm.
+First, we need to calculate the safeness factor for all grid points using BFS.
+Then we start exploring from the top left cell.
+We prefer grid points with higher safeness factor. So, we put all discovered cells in a max priority queue. Each step, we hop to the cell with the highest safeness factor among all reachable cells.
+We stop when the bottom right cell is discovered.
+Algorithm~\ref{alg:max-safeness-path-bfs-dijkstra} describes the idea.
+\begin{algorithm}[tb]
+    \DontPrintSemicolon
+    \SetKwInOut{Input}{input}
+    \SetKwInOut{Output}{output}
+    \SetKwFunction{KwExtractMax}{extractMax}
+    
+    \Input{Binary matrix $\mathbf{A}$ of size $m \times n$}
+    \Output{Max safeness factor of all paths between $(0, 0)$ and $(m-1, n-1)$}
+    \BlankLine
+    
+    Compute the safeness factor of all grid points into the matrix $\mathbf{B}$ using BFS\;
+    Let $q$ be a new max priority queue compared using a cell's safeness factor\;
+    $c \leftarrow b_{00}$\tcp*{The answer}
+    Add $(0, 0)$ to $q$ and mark it as discovered\;
+    \While{$(m-1, n-1)$ has not finished}{
+        $(i, j) \leftarrow q.\KwExtractMax{}$\;
+        $c \leftarrow \min(c, b_{ij})$\;
+        
+        \ForEach{Undiscovered cell $(x, y)$ adjacent to $(i, j)$}{
+            Add $(x, y)$ to $q$ and mark it as discovered\;
+        }
+        Mark $(i, j)$ as finished\;
+    }
+    \Return $c$\;
+    \caption{Algorithm for the Find the Safest Path in a Grid problem.}
+    \label{alg:max-safeness-path-bfs-dijkstra}
+\end{algorithm}
+
+\paragraph{Run time analysis}
+The underlying graph has $mn$ vertices and $\Theta(mn)$ edges.
+The BFS thus takes $O(mn)$ time. Each vertex is added to and removed from the priority queue at most once. And the size of the priority queue is no greater than $mn$.
+The total running time is thus $O(mn \log (mn))$.
+
 
 
 \section{Hamiltonian path and the traveling salesman problem}
 \label{sec:hamiltonian-path-tsp}
 
-\begin{problem}[Shortest Path Visiting All Nodes]
+\begin{problem}[\href{https://leetcode.com/problems/shortest-path-visiting-all-nodes/description/}{Shortest Path Visiting All Nodes}]
     Given a connected graph, find the length of the shortest path that visits every vertex.
     It is allowed to revisit vertices and use an edge multiple times.
 \end{problem}
 
-The \href{https://leetcode.com/problems/shortest-path-visiting-all-nodes/description/}{Shortest Path Visiting All Nodes} 
-problem is related to the Hamiltonian path and the traveling salesman problem.
+The problem is related to the Hamiltonian path and the traveling salesman problem.
+
+
+
+\section{Distance and diameter of trees}
+\label{sec:graph-distance-diameter}
+In the context of data structure, trees are common data structures and are always rooted.
+We will discuss rooted trees in Chapter~\ref{ch:tree}, where the problems are usually solved by conducting some operations while traversing the rooted tree.
+
+In graph theory, a \textbf{tree} is a connected acyclic graph.
+A \textbf{leaf} (or \textbf{pendant vertex}) is a vertex of degree 1.
+It is assumed that the readers are familiar with the basic properties of trees. For example, the following theorem.
+\begin{theorem}
+For an $n$-vertex graph $G$ (with $n \ge 1$), the following are equivalent (and characterize the trees with $n$ vertices).
+\begin{enumerate}
+    \item $G$ is connected and has no cycles.
+    \item $G$ is connected and has $n-1$ edges.
+    \item $G$ has $n-1$ edges and no cycles.
+    \item For $u, v \in V(G)$, $G$ has exactly one $u$,~$v$-path.
+\end{enumerate}
+\end{theorem}
+
+The next lemma has a straightforward graphical proof. For a formal proof, the readers are encouraged to check out Chapter 2 of West~\cite{west2001intro}.
+\begin{lemma} \label{lemma:tree-inductive}
+    Every tree with at least two vertices has at least two leaves.
+    Deleting a leaf from an $n$-vertex tree produces a tree with $n-1$ vertices.
+\end{lemma}
+The first statement can be verified: If there is zero or one leaf, meaning that the rest $n$ or $n-1$ vertices have more than one edge, the total number of edges is $\ge (2(n-1) + 1) / 2 > n-1$. This contradicts the tree property.
+
+We take the definition of distances in a graph from West~\cite{west2001intro}.
+If $G$ has a $u$,~$v$-path, then the \textbf{distance} from $u$ to $v$, written $d_G(u, v)$ or simply $d(u, v)$, is the least length of a $u$,~$v$-path.
+If $G$ has no such path, then $d(u, v) = \infty$.
+The \textbf{diameter} (diam~$G$) is $\max_{u, v \in V(G)} d(u, v)$.
+The \textbf{eccentricity} of a vertex $u$, written $\epsilon(u)$, is $\max_{v \in V(G)} d(u, v)$.
+The \textbf{radius} of a graph $G$, written rad~$G$, is $\min_{u \in V(G)} \epsilon(u)$.
+
+Because trees have additional constraints on top of a general graph, we discuss these definitions for trees.
+In a tree, there is only one path between any pair of vertices $u$ and $v$.
+So, the diameter of a tree is the number of edges in the longest path in that tree.
+We call a path whose length is equal to the diameter a \textbf{diameter path}.
+If the $u$,~$v$-path is a diameter path, then $u$ and $v$ must be leaves.
+(Because otherwise, we can extend the $u$,~$v$-path to a leaf, and this contradicts the fact that the $u$,~$v$-path is the longest.)
+We call an endpoint of a diameter path a \textbf{great leaf}.
+For a $n$-vertex tree with $n \ge 2$, there are at least two great leaves.
+The next lemma follows directly from the definitions.
+\begin{lemma}\label{lemma:great-leaf-eccentricity}
+The eccentricity of a great leaf is equal to the diameter.
+The converse is also true. That is, if the eccentricity of a vertex is equal to the diameter, that vertex is a great leaf.
+\end{lemma}
+In a tree, the eccentricity of vertex $u$ is the longest path from $u$ to any vertex in $V(G)$.
+Suppose it is realized in the $u$,~$v$-path, then $v$ must be a leaf.
+We will show later (in Proposition~\ref{propos:most-distant-to-any-vertex-is-great-leaf}) that $v$ must actually be a great leaf.
+
+The following two results are used manywhere in the proofs in this section.
+\begin{lemma}\label{lemma:tree-vertex-path-min-dist}
+Let $(v_0, v_1, \cdots, v_k)$ be a path in a tree and let $u$ be a vertex not on the path.
+If $v_j$ on the path has the shortest distance to $u$, that is, if $d(u, v_j) \le d(u, v_i)$ for all $i = 0, \cdots, k$, then $v_j$ is on the $u$,~$v_i$-path for all $i = 0, \cdots, k$.
+\end{lemma}
+\begin{proof}
+For each $i \ne j$, $v_i$ is not on the $u$,~$v_j$-path. Because otherwise, $d(u, v_i) < d(u, v_j)$ since $v_i \ne v_j$.
+The $u$,~$v_j$-path intersects the $v_0$,~$v_k$-path only at $v_j$.
+Since there is only one $u$,~$v_i$-path, it must be $u \sim v_j \sim v_i$.
+\end{proof}
+\begin{corollary}\label{coro:tree-two-path-min-dist}
+Let $(u_0, u_1, \cdots, u_k)$ and $(v_0, v_1, \cdots, v_l)$ ($k, l \ge 1$) be two paths in a tree that share no vertex.
+If for all $i = 0, \cdots, k$ and $j = 0, \cdots, l$, $d(u_p, v_q) \le d(u_i, v_j)$,
+then the $u_p$,~$v_q$-path is on all $u_i$,~$v_j$-paths.
+\end{corollary}
+\begin{proof}
+\begin{equation*}
+\begin{tikzpicture}
+    [vertex/.style={circle, draw=blue!50, fill=blue!20, thick,
+                    inner sep=0pt, minimum size=6mm}]
+    \node[vertex] (u0) {$u_0$};
+    \node[vertex] (up) [right=of u0] {$u_p$};
+    \node[vertex] (uk) [right=of up] {$u_k$};
+    \node[vertex] (v0) [below=of u0] {$v_0$};
+    \node[vertex] (vq) [below=of up] {$v_q$};
+    \node[vertex] (vl) [below=of uk] {$v_l$};
+    
+    \draw [decorate, decoration={snake,amplitude=.4mm,segment length=2mm,post length=1mm}] (u0) to (up);
+    \draw [red, decorate, decoration={snake,amplitude=.4mm,segment length=2mm,post length=1mm}] (up) to (vq);
+    \draw [decorate, decoration={snake,amplitude=.4mm,segment length=2mm,post length=1mm}] (up) to (uk);
+    \draw [decorate, decoration={snake,amplitude=.4mm,segment length=2mm,post length=1mm}] (v0) to (vq);
+    \draw [decorate, decoration={snake,amplitude=.4mm,segment length=2mm,post length=1mm}] (vq) to (vl);
+\end{tikzpicture}
+\end{equation*}
+We know from Lemma~\ref{lemma:tree-vertex-path-min-dist} that $v_q$ is on every $u_p$,~$v_j$-path.
+Ans since a $u_i$,~$u_p$-path shared no vertex with a $u_p$,~$v_j$-path, the $u_i$,~$v_j$-path is the concatenation of the two.
+\end{proof}
+
+The \textbf{center} of a graph $G$ is the subgraph induced\footnote{
+The subgraph of $G$ induced by a set of vertices $S$ is the graph whose vertex set is $S$ and whose edge set contains those edges in $E(G)$ with both endpoints in $S$.
+} by the vertices of minimum eccentricity.
+\begin{theorem}[Theorem~2.1.13 (Jordan) of West~\cite{west2001intro}]\label{thm:tree-center}
+The center of a tree is a vertex or an edge.
+\end{theorem}
+The above theorem is proved by induction. The base case is a one-vertex or two-vertex tree, for which the statement of the theorem is trivially true.
+In the inductive step, we delete \emph{all} leaves of tree $T$ to form tree $T'$.
+$T'$ is still a tree by Lemma~\ref{lemma:tree-inductive}.
+Moreover, $T'$ and $T$ have the same center.
+The readers should consult West~\cite{west2001intro} for details of the proof.
+
+Now we know enough about trees and their diameters from the review of West~\cite{west2001intro}, we study the structure of diameter paths of trees.
+\begin{proposition}\label{propos:tree-diameter-path-structure}
+Two diameter paths of a tree have the same middle vertex (vertices).
+\end{proposition}
+\emph{Note:} 
+A tree may have only one diameter path, for example, if all vertices and edges are on a line. In this case, this proposition doesn't apply.
+If the diameter of a tree is even, a diameter path has one middle vertex. If it is odd, a diameter path has two middle vertices connected by an edge.
+In the first case, say the middle vertex of a diameter path is $u$, the above proposition implies that, $u$ is the middle vertex of all diameter paths.
+In the second case, say the middle edge of a diameter path is $(u, v)$, the above proposition implies that, $(u, v)$ is the middle edge of all diameter paths.
+
+\emph{Note:}
+Great caution must be taken when using graphical (not graph theoretical) reasoning in proofs about graphs.
+It can lead to incorrect results.
+In this section, we give graphical illustrations in proofs whenever possible. They are used only as visual aids.
+
+By restricting the possible arrangements of diameter paths in a tree, Proposition~\ref{propos:tree-diameter-path-structure} 
+has great implications.
+For example, we obtain another proof of Theorem~\ref{thm:tree-center}.
+\begin{proof}[Proof of Theorem~\ref{thm:tree-center} using Proposition~\ref{propos:tree-diameter-path-structure}]
+If the diameter of a tree is even, there is one ``central'' vertex that sits in the middle point of all diameter paths.
+This vertex, denoted by $c$, is the center of the tree.
+First, we note that $\epsilon(c) = d/2$, where $d$ is the diameter.
+Let $S$ be the set of vertices that are on a diameter path.
+For any $u \in S$ and $u \ne c$, it is obvious that $\epsilon(u) > \epsilon(c)$.
+Let $x$ be a vertex not in $S$ (If there is no such $x$, the even-diameter case is already proved.). 
+Let $y$ be a vertex in $S$ that has the shortest distance to $x$.
+We have $d(x, y) > 0$.
+Let the $u$,~$v$-path be a diameter path that contains $y$.
+The larger of $d(y, u)$ and $d(y, v)$ must be greater than or equal to (equal if and only if $y=c$) $d/2 = \epsilon(c)$.
+By Lemma~\ref{lemma:tree-vertex-path-min-dist}, the choice of $y$ implies that $d(x,u) = d(x,y) + d(y,u)$ and that $d(x, v) = d(x, y) + d(y, v)$.
+So one of $d(x,u)$ and $d(x, v)$ must be greater than $\epsilon(c)$, thus $\epsilon(x) > \epsilon(c)$.
+
+If the diameter of a tree is odd, there is one ``central'' edge that sits in the middle of all diameter paths.
+This edge, denoted by $(c, e)$, is the center of the tree.
+First, we note that $\epsilon(c) = \epsilon(e) = (d+1)/2$.
+The rest of the proof is similar to the even-diameter case.
+\end{proof}
+
+We give the proof of Proposition~\ref{propos:tree-diameter-path-structure} in the following.
+First, we need a few preliminary results.
+\begin{lemma}\label{lemma:two-paths-share-path}
+Two trails (paths) in a tree share a trail (path).
+\end{lemma}
+\begin{proof}
+If two trails have no vertex in common, they share the empty trail.
+Otherwise, let the $x$,~$y$-path and the $u$,~$v$-path be two trails in the tree.
+Suppose $s$ ($t$) is in both trails and is closest to $x$ ($y$).
+When the two trails share only one vertex, $s = t$.
+Then, because there is only one $u$,~$v$-path, the $s$,~$t$-path is part of the $u$,~$v$-path.
+So, they share the $s$,~$t$-path.
+\begin{equation*}
+\begin{tikzpicture}
+    [vertex/.style={circle, draw=blue!50, fill=blue!20, thick,
+                    inner sep=0pt, minimum size=6mm}]
+    \node[vertex] (x) {x};
+    \node[vertex] (s) [right=of x] {s};
+    \node[vertex] (t) [right=of s] {t};
+    \node[vertex] (y) [right=of t] {y};
+    \node[vertex] (u) [above=of s] {u};
+    \node[vertex] (v) [below=of t] {v};
+    
+    \draw [decorate, decoration={snake,amplitude=.4mm,segment length=2mm,post length=1mm}] (x) to (s);
+    \draw [red, decorate, decoration={snake,amplitude=.4mm,segment length=2mm,post length=1mm}] (s) to (t);
+    \draw [decorate, decoration={snake,amplitude=.4mm,segment length=2mm,post length=1mm}] (t) to (y);
+    \draw [decorate, decoration={snake,amplitude=.4mm,segment length=2mm,post length=1mm}] (u) to (s);
+    \draw [decorate, decoration={snake,amplitude=.4mm,segment length=2mm,post length=1mm}] (v) to (t);
+\end{tikzpicture}
+\end{equation*}
+\end{proof}
+We call the path common to two paths their \textbf{intersection path}.
+An intersection path can be a vertex. It can also be empty.
+
+\begin{lemma}\label{lemma:two-diameter-paths-intersect}
+Two diameter paths in a tree must share at least one vertex.
+\end{lemma}
+\begin{proof}
+Let the $x$,~$y$-path and the $u$,~$v$-path be two diameter paths in the tree.
+If they share no vertex, let $s$ and $t$ be vertices satisfying the following: $s$ is on the $x$,~$y$-path, $t$ is on the $u$,~$v$-path, and $d(s, t) \le d(s', t')$ for any $s'$ on the $x$,~$y$-path and $t'$ on the $u$,~$v$-path.
+% With Lemma~\ref{lemma:two-paths-share-path}, we know that the $s$,~$t$-path and the $x$,~$y$-path ($u$,~$v$-path) share only vertex $s$ ($t$).
+By Corollary~\ref{coro:tree-two-path-min-dist}, we can construct a path longer than the diameter by concatenating the longer of $x$,~$s$-path and $y$,~$s$-path, $s$,~$t$-path, and the longer of $t$,~$u$-path and $t$,~$v$-path.
+\end{proof}
+
+\begin{lemma}\label{lemma:midpoint-in-intersection-of-diameter-paths}
+The middle vertices or edges of two diameter paths are in their intersection path.
+\end{lemma}
+\begin{proof}
+Let the $x$,~$y$-path and the $u$,~$v$-path be two diameter paths in the tree.
+Let $s$,~$t$ be their intersection path and let $d(x,s) \le d(x,t)$.
+It's possible that $s = t$.
+If the diameter is even, let $z$ be the middle vertex of $x$,~$y$-path.
+Assume for a contradiction that $z$ is not on $s$,~$t$-path.
+Without loss of generality, suppose $z$ is closer to $y$ than $t$.
+\begin{equation*}
+\begin{tikzpicture}
+    [vertex/.style={circle, draw=blue!50, fill=blue!20, thick,
+                    inner sep=0pt, minimum size=6mm}]
+    \node[vertex] (x) {x};
+    \node[vertex] (s) [right=of x] {s};
+    \node[vertex] (t) [right=of s] {t};
+    \node[vertex] (z) [right=of t] {z};
+    \node[] (placeholder1) [right =of z] {};
+    \node[] (placeholder2) [right =of placeholder1] {};
+    \node[vertex] (y) [right=of placeholder2] {y};
+    \node[vertex] (u) [above=of s] {u};
+    \node[vertex] (v) [above=of placeholder2] {v};
+    
+    \draw [decorate, decoration={snake,amplitude=.4mm,segment length=2mm,post length=1mm}] (x) to (s);
+    \draw [red, decorate, decoration={snake,amplitude=.4mm,segment length=2mm,post length=1mm}] (s) to (t);
+    \draw [decorate, decoration={snake,amplitude=.4mm,segment length=2mm,post length=1mm}] (t) to (z);
+    \draw [decorate, decoration={snake,amplitude=.4mm,segment length=2mm,post length=1mm}] (z) to (y);
+    \draw [blue, decorate, decoration={snake,amplitude=.4mm,segment length=2mm,post length=1mm}] (u) to (s);
+    \draw [blue, decorate, decoration={snake,amplitude=.4mm,segment length=2mm,post length=1mm}] (v) to (t);
+\end{tikzpicture}
+\end{equation*}
+We can construct a path longer than the diameter by concatenating the $y$,~$t$-path (which is longer than half the diameter) and the longer of the $t$,~$u$-path and $t$,~$v$-path.
+This shows that $z$ must belong to the $s$,~$t$-path.
+By symmetry, the middle vertex of the $u$,~$v$-path must also be on the $s$,~$t$-path.
+
+If the diameter is odd, a similar argument can be made.
+\end{proof}
+
+\begin{proof}[Proof of Proposition~\ref{propos:tree-diameter-path-structure}]
+Let the $x$,~$y$-path and the $u$,~$v$-path be two diameter paths in the tree.
+Denote the diameter of the tree by $d$.
+
+If the diameter is even, let $z$ be the middle vertex of the $x$,~$y$-path and let $w$ be the middle vertex of the $u$,~$v$-path.
+Suppose for a contradiction that $z \ne w$.
+By Lemma~\ref{lemma:midpoint-in-intersection-of-diameter-paths}, $z$ is on the $u$,~$v$-path and $w$ is on the $x$,~$y$-path.
+Assume without loss of generality that $d(x,z) < d(x,w)$ and that $d(u,z) < d(u,w)$.
+The concatenated path of the $x$,~$z$-path (whose length is $d/2$), the $z$,~$w$-path, and the $w$,~$v$-path (whose length is $d/2$) is longer than the diameter, because $d(z,w)>0$.
+This leads to a contradiction. So, $z=w$.
+
+\begin{equation*}
+\begin{tikzpicture}
+    [vertex/.style={circle, draw=blue!50, fill=blue!20, thick,
+                    inner sep=0pt, minimum size=6mm}]
+    \node[vertex] (x) at (0, 0) {x};
+    \node[vertex] (s) at (2, 0) {s};
+    \node[vertex] (z) at (3, 0) {z};
+    \node[vertex] (w) at (4, 0) {w};
+    \node[vertex] (t) at (6, 0) {t};
+    \node[vertex] (y) at (8, 0) {y};
+    \node[vertex] (u) at (1, 2) {u};
+    \node[vertex] (v) at (7, 2) {v};
+    
+    \draw [decorate, decoration={snake,amplitude=.4mm,segment length=2mm,post length=1mm}] (x) to (s);
+    \draw [decorate, decoration={snake,amplitude=.4mm,segment length=2mm,post length=1mm}] (s) to (z);
+    \draw [decorate, decoration={snake,amplitude=.4mm,segment length=2mm,post length=1mm}] (z) to (w);
+    \draw [decorate, decoration={snake,amplitude=.4mm,segment length=2mm,post length=1mm}] (w) to (t);
+    \draw [decorate, decoration={snake,amplitude=.4mm,segment length=2mm,post length=1mm}] (t) to (y);
+    \draw [decorate, decoration={snake,amplitude=.4mm,segment length=2mm,post length=1mm}] (u) to (s);
+    \draw [decorate, decoration={snake,amplitude=.4mm,segment length=2mm,post length=1mm}] (t) to (v);
+\end{tikzpicture}
+\end{equation*}
+
+If the diameter is odd, let $(z, w)$ be the middle edge of the $x$,~$y$-path and let $(p, q)$ be the middle edge of the $u$,~$v$-path.
+By Lemma~\ref{lemma:midpoint-in-intersection-of-diameter-paths}, $z$, $w$, $p$, and $q$ are all on the intersection of the $u$,~$v$-path and the $x$,~$y$-path.
+Assume without loss of generality that $d(x,z)+1 = d(x,w)$, $d(x, p)+1 = d(x, q)$, $d(u,z)+1 = d(u,w)$, and $d(u,p)+1 = d(u,q)$.
+
+We want to show that the set $\{z, w\}$ is equal to $\{p, q\}$.
+It suffices to show that $d(x, p) = d(x, z)$.
+If $d(x,p) < d(x,z)$, the concatenated path of the $y$,~$z$-path, the $z$,~$p$-path, and the $p$,~$u$-path is longer than the diameter: 
+Let the diameter be $d$, then $d(y,z) = \frac{d+1}{2}$, $d(p, u) = \frac{d-1}{2}$, and $d(z,p) > 0$.
+If $d(x,p) > d(x,z)$, the concatenated path of $x$,~$p$-path and $p$,~$v$-path is longer than the diameter:
+$d(x,p) > \frac{d-1}{2}$ and $d(p, v) = \frac{d+1}{2}$.
+\end{proof}
+
+Let's turn our attention to algorithms.
+Given a tree, it is naturally interesting to find its center and diameter.
+
+The inductive proof of Theorem~\ref{thm:tree-center} (Theorem~2.1.13 (Jordan) of West~\cite{west2001intro}) suggests one way of finding the center of a tree---keep deleting leaves (all leaves at once) until there is only one or two vertices.
+Algorithm~\ref{alg:find-tree-center} finds the center of a tree in this way.
+\begin{algorithm}[tb]
+    \DontPrintSemicolon
+    \While{$T$ has more than two vertices}{
+        Let $T'$ be the tree obtained by removing all leaves of $T$\;
+        $T \leftarrow T'$\;
+    }
+    \caption{Find the center of tree $T$ by removing leaves.}
+    \label{alg:find-tree-center}
+\end{algorithm}
+
+It is important in Algorithm~\ref{alg:find-tree-center} 
+that we identify all leaves, delete them all, and go to the next iteration.
+If we delete one leaf at a time while traversing the tree, it can happen that after we delete a leaf, its neighbor becomes leaf, and the traversal goes to that neighbor next. This is incorrect.
+Imagine the input tree is a simple path, left to right. The correct algorithm operates by deleting pairs of vertices from both ends.
+The incorrect implementation would, for example, if we traverse from left to right, delete the leftmost vertex until only the two rightmost (in the original tree) vertices are left.
+It would then report them as center.
+
+The next proposition helps find the diameter of a tree.
+\begin{proposition}\label{propos:most-distant-to-any-vertex-is-great-leaf}
+For any vertex $u$ in tree $T$, if the $u$,~$v$-path is the longest path from $u$ to any vertex, that is, if $\epsilon(u) = d(u, v)$, then $v$ is a great leaf.
+\end{proposition}
+\begin{proof}
+Suppose for vertex $u$, the $u$,~$v$-path is a longest path from $u$ to any vertex.
+We show that $v$ is a great leaf.
+
+Let $S$ be the set of all vertices on any diameter path.
+Let $T$ be the set of all vertices on the $u$,~$v$-path.
+
+If $S \cap T = \emptyset$, let the $z$,~$w$-path be any diameter path. It shared no vertex with the $u$,~$v$-path.
+Let $x$ in the $z$,~$w$-path and $y \in T$ be two vertices such that $d(x, y) \le d(x', y')$ for any pair of vertices $x'$ in the $z$,~$w$-path and $y' \in T$.
+\begin{equation*}
+\begin{tikzpicture}
+    [vertex/.style={circle, draw=blue!50, fill=blue!20, thick,
+                    inner sep=0pt, minimum size=6mm}]
+    \node[vertex] (z) at (0, 0) {z};
+    \node[vertex] (w) at (5, 0) {w};
+    \node[vertex] (x) at (3, 0) {x};
+    \node[vertex] (u) at (0, 2) {u};
+    \node[vertex] (v) at (6, 2) {v};
+    \node[vertex] (y) at (2, 2) {y};
+    
+    \draw [decorate, decoration={snake,amplitude=.4mm,segment length=2mm,post length=1mm}] (z) to (x);
+    \draw [decorate, decoration={snake,amplitude=.4mm,segment length=2mm,post length=1mm}] (x) to (w);
+    \draw [decorate, decoration={snake,amplitude=.4mm,segment length=2mm,post length=1mm}] (u) to (y);
+    \draw [decorate, decoration={snake,amplitude=.4mm,segment length=2mm,post length=1mm}] (y) to (v);
+    \draw [decorate, decoration={snake,amplitude=.4mm,segment length=2mm,post length=1mm}] (x) to (y);
+\end{tikzpicture}
+\end{equation*}
+We apply Corollary~\ref{coro:tree-two-path-min-dist} to get
+\begin{IEEEeqnarray}{rCl}
+d(z, v) & = & d(z, x) + d(x, y) + d(y, v) \nonumber \\
+        & \ge & d(z, x) + d(x, y) + d(y, w) \nonumber \\
+        & = & d(z, x) + d(x, y) + d(y, x) + d(x, w) \nonumber \\
+        & = & d + 2d(x, y) \nonumber \\
+        & > & d, \nonumber
+\end{IEEEeqnarray}
+where $d$ is the diameter of the tree.
+This is impossible.
+
+So $S \cap T \ne \emptyset$.
+Suppose the $u$,~$v$-path intersects the diameter path $z$,~$w$ at the $s$,~$t$-path (Lemma~\ref{lemma:two-paths-share-path}).
+Assume without loss of generality that $d(u,s) \le d(u, t)$ and that $d(z, s) \le d(z, t)$.
+\begin{equation*}
+\begin{tikzpicture}
+    [vertex/.style={circle, draw=blue!50, fill=blue!20, thick,
+                    inner sep=0pt, minimum size=6mm}]
+    \node[vertex] (u) at (0, 0) {u};
+    \node[vertex] (s) at (2, 0) {s};
+    \node[vertex] (t) at (4, 0) {t};
+    \node[vertex] (v) at (6, 0) {v};
+    \node[vertex] (z) at (1, -2) {z};
+    \node[vertex] (w) at (5, 2) {w};
+    
+    \draw [decorate, decoration={snake,amplitude=.4mm,segment length=2mm,post length=1mm}] (u) to (s);
+    \draw [decorate, decoration={snake,amplitude=.4mm,segment length=2mm,post length=1mm}] (s) to (t);
+    \draw [decorate, decoration={snake,amplitude=.4mm,segment length=2mm,post length=1mm}] (t) to (v);
+    \draw [decorate, decoration={snake,amplitude=.4mm,segment length=2mm,post length=1mm}] (z) to (s);
+    \draw [decorate, decoration={snake,amplitude=.4mm,segment length=2mm,post length=1mm}] (t) to (w);
+\end{tikzpicture}
+\end{equation*}
+Because $d(u, v) \ge d(u, w)$, $d(t, v) \ge d(t, w)$. So $d(z, v) \ge d(z, w) = d$.
+Since $d(z, v)$ cannot be greater than the diameter, it follows that $d(z, v) = d$.
+It then follows by definition that $v$ is a great leaf.
+\end{proof}
+
+Per Proposition~\ref{propos:most-distant-to-any-vertex-is-great-leaf}, 
+starting from any vertex, we can reach a great leaf by finding its most distant vertex.
+This can be done by BFS from a source node.
+Then we find the eccentricity of the great leaf, which, by Lemma~\ref{lemma:great-leaf-eccentricity},
+is the diameter of the tree.
+This can be done with another BFS from the great leaf.
+Algorithm~\ref{alg:find-tree-diameter} finds the diameter of the tree in this way.
+\begin{algorithm}[tb]
+    \DontPrintSemicolon
+    Start BFS from any vertex $s$, let the last discovered vertex be $u$\;
+    Start BFS from $u$, let the last discovered vertex be $v$\;
+    Output $d(u, v)$\;
+    \caption{Find the diameter of tree $T$ with two BFS.}
+    \label{alg:find-tree-diameter}
+\end{algorithm}
+
+Algorithm~\ref{alg:find-tree-diameter} not only finds the diameter of the tree, but also finds a diameter path,
+which is recorded in the breadth-first tree.
+Since the middle vertex or edge of a diameter path is the center of the tree, Algorithm~\ref{alg:find-tree-diameter}
+also finds the center.
+Similarly, once we find the center of the tree using Algorithm~\ref{alg:find-tree-center}, we can then find the diameter by running BFS from the center.
+So, Algorithm~\ref{alg:find-tree-center} can also find the diameter of the tree.
+In the end, using Proposition~\ref{propos:tree-diameter-path-structure},
+finding the diameter and center of a tree becomes the same problem.
+
+A few Leetcode problems are variants of the problem of finding the diameter and center of trees.
+They can all be solved by first constructing the adjacency lists representation of the tree, and then applying 
+Algorithm~\ref{alg:find-tree-center} or \ref{alg:find-tree-diameter}.
+
+\begin{problem}[Diameter of Tree]
+\label{prob:tree-diameter}
+We want to find the diameter of the given tree.
+
+In the \href{https://leetcode.com/problems/tree-diameter/description/}{Tree Diameter}
+problem, we are give a tree whose vertices are the set $\{0, \cdots, n-1\}$.
+The set of $n-1$ edges is given to specify the tree.
+In the \href{https://leetcode.com/problems/diameter-of-binary-tree/description/}{Diameter of Binary Tree}
+problem, the tree is given as a rooted binary tree.
+In the \href{https://leetcode.com/problems/diameter-of-n-ary-tree/}{Diameter of N-Ary Tree}
+problem, the tree is a rooted $n$-ary tree.
+\end{problem}
+
+The next problem asks for vertices of minimum eccentricity, which by definition, is the center.
+\begin{problem}[\href{https://leetcode.com/problems/minimum-height-trees/description/}{Minimum Height Trees}]
+\label{prob:tree-center}
+Given a tree whose vertices are the set $\{0, \cdots, n-1\}$ and which is specified by the set of $n-1$ edges,
+find the set of vertices such that when they are picked as the root, the resulting rooted tree has minimum height.
+The height of the rooted tree is defined as the maximum distance from the root to any vertex.
+\end{problem}
+
+\paragraph{Run time analysis}
+For trees, $|E| = |V| - 1$, we can use a single variable $n$ to characterize the running time of algorithms.
+Whereas Algorithm~\ref{alg:find-tree-diameter} uses standard BFS and thus runs in $O(n)$ time,
+in Algorithm~\ref{alg:find-tree-center}, we modify the tree as the algorithm runs.
+The operations we need are deleting an adjacency list from the adjacency lists (deleting vertex) and deleting individual elements in an adjacency list (deleting edge).
+We can use hash set for the adjacency list, and put pairs of (vertex label, adjacency list) into the adjacency lists, which is a hash map.
+We use a container to hold all leaves.
+In each iteration, we remove all leaves at once, and put new leaves, which must be neighbor to a deleted leaf, into that container.
+Any container that supports addition and iteration can work, such as array list or queue.
+With this implementation, Algorithm~\ref{alg:find-tree-center} runs in $O(n)$ time in the average case.
+
+\subsection{Diameter of rooted trees}
+
+In a rooted tree, we can compute the largest distance between any pair of leaves, which is equal to the diameter.
+Consider a binary tree first.
+For every node $t$, we compute the length of the longest path from $t$ to any leaf in the subtree rooted at $t.\text{left}$ ($t.\text{right}$), and denote the quantity by $l(t)$ ($r(t)$).
+If $t.\text{left}$ or $t.\text{right}$ is empty, the corresponding quantity is zero.
+Then $\max_{t} (l(t) + r(t))$ is the diameter of the tree.
+Here is a brief proof.
+Suppose the $u$,~$v$-path is a diameter path, so $u$ and $v$ are leaves.
+If the least common ancestor of $u$ and $v$ is $w$, the computed value $l(w) + r(w)$ will be recorded as the diameter.
+If for node $t$, $t.\text{left}$ is not empty, $l(t)$ is just 1 plus the height of the subtree rooted at $t.\text{left}$.
+So, all we need is a (recursive) tree traversal function that returns the height for the subtree rooted at each node.
+And we compute the diameter of the rooted binary tree in $O(n)$ time.
+
+%The algorithm that finds the diameter of a rooted binary tree is given in Algorithm~\ref{alg:tree-diameter-rooted-binary-tree}. 
+%There is no need to re-represent the tree in adjacency lists. 
+%And since it's just a tree traversal, it's clear.
+%
+%\begin{algorithm}[tb]
+%    \SetKwFunction{KwHeight}{height}
+%    \SetKwData{KwRoot}{root}
+%    \SetKwData{KwLeft}{left}
+%    \SetKwData{KwRight}{right}
+%    \SetKwData{KwNil}{nil}
+%    
+%    \DontPrintSemicolon
+%    
+%    {\bf Diameter}($T$)\tcp*{$T$ is nonempty rooted binary tree}
+%    $d \leftarrow 0$\tcp*{available to the \KwHeight procedure}
+%    \KwHeight{$T.\KwRoot$}\;
+%    \Return $d$\;
+%    
+%    \BlankLine
+%    
+%    {\bf \KwHeight}($t$)\tcp*{return the height of the subtree rooted at $t$}
+%    $l \leftarrow 0$\;
+%    \lIf{$t.\KwLeft$ is not \KwNil}{$l \leftarrow \KwHeight{t.\KwLeft} + 1$}
+%    $r \leftarrow 0$\;
+%    \lIf{$t.\KwRight$ is not \KwNil}{$r \leftarrow \KwHeight{t.\KwRight} + 1$}
+%    $d \leftarrow \max(d, l+r)$\;
+%    \Return $\max(l, r)$\;
+%    
+%    \caption{Computing the diameter of a rooted binary tree using post-order tree traversal.}
+%    \label{alg:tree-diameter-rooted-binary-tree}
+%\end{algorithm}
+
+The above argument for rooted binary trees can be easily generalized to arbitrary rooted trees, or $n$-ary trees.
+Suppose node $t$ in an $n$-ary tree has $k$ children, for each child node $x$,
+we compute the length of the longest path from $t$ to any leaf in the subtree rooted at $x$.
+We thus obtain $k$ such quantities, denoted by $l_1, \cdots, l_k$. Let the sum of the largest two of them be $f(t)$.
+Then $\max_t f(t)$ is the diameter of the tree.
+The proof for binary trees carries over.
+
+In the above method for computing the diameter of a rooted $n$-ary tree, we need a utility to keep the largest two of several numbers.
+The \textsf{LargestTwoKeeper} we gave in Algorithm~\ref{alg:largest-two-keeper} can be used for this purpose.
+The complete algorithm for this method is given in Algorithm~\ref{alg:find-rooted-tree-diameter}.
+The use of the utility class separates the largest-two-keeping logic from the main idea of the algorithm, thus making it more readable.
+
+\begin{algorithm}[tb]
+    \SetKwData{KwKeeper}{keeper}
+    \SetKwFunction{KwSee}{see}
+    \SetKwFunction{KwHasLargest}{hasLargest}
+    \SetKwFunction{KwHasSecondLargest}{hasSecondLargest}
+    \SetKwFunction{KwGetLargest}{getLargest}
+    \SetKwFunction{KwGetSecondLargest}{getSecondLargest}
+    \SetKwFunction{KwDFS}{DFS}
+    \SetKwData{KwVisited}{visited}
+    \SetKwData{KwTrue}{true}
+    \SetKwData{KwFalse}{false}
+    
+    \DontPrintSemicolon
+    
+    {\bf DFS}($u$)
+    \BlankLine
+    \tcp{Initial called on the root of the tree}
+    \tcp{$d$ is defined outside the scope of this function and keeps the diameter of the tree}
+    \tcp{Return the height of the subtree rooted at $u$}
+    \tcp{\textcolor{red}{$\KwVisited[u] \leftarrow \KwTrue$}}
+    Let \KwKeeper be a LargestTwoKeeper instance\;
+    \ForEach{\textcolor{blue}{$v$ of $u$'s children}}{\tcp*[l]{\textcolor{red}{unvisited $v$ in $u$'s adj list}}
+        \KwKeeper.\KwSee{\KwDFS{$v$}}\;
+    }
+    $p \leftarrow 0$\;
+    $q \leftarrow 0$\;
+    \lIf{\KwKeeper.\KwHasLargest{}}{$p \leftarrow \KwKeeper.\KwGetLargest{} + 1$}
+    \lIf{\KwKeeper.\KwHasSecondLargest{}}{$p \leftarrow \KwKeeper.\KwGetSecondLargest{} + 1$}
+    $d \leftarrow \max(d, p+q)$\;
+    \Return $p$\;
+    
+    \caption{DFS method for finding the diameter of rooted trees. After the initial call returns, $d$ is the diameter. Blue text applies when the input is a rooted $n$-ary tree. Red text applies when the input is unrooted and given as adjacency lists. Text not in color is common to both cases.}
+    \label{alg:find-rooted-tree-diameter}
+\end{algorithm}
+
+\subsubsection{Relationship between rooted and unrooted trees}
+In a connected graph, when we pick a source vertex and run DFS, we get a depth-first tree. The source vertex---the only vertex without a parent\slash predecessor---is the root.
+Two depth-first trees with different source vertices are different.
+Even for a fixed source vertex, the depth-first tree depends on the order in which edges in an adjacency list are explored.
+
+When the graph is a tree, all possible depth-first trees contain the same set of vertices and edges.
+The depth-first trees are thus ``isomorphic''---they are different rooted representations of the same underlying tree (graph).
+
+%Since an unrooted tree becomes rooted once a vertex is assigned as the root, can we apply the rooted tree diameter-finding algorithm for unrooted trees?
+%We can, of course, re-represent an unrooted tree (for example, given as adjacency lists) as a rooted tree by picking a root.
+%The root can be chosen arbitrarily.
+%But let's not do this explicitly.
+%The tree traversal is essentially DFS.
+%If we run DFS on the tree from a source, we get a DFS tree whose root is the source vertex.
+%But since the input graph is a tree, there can be only one tree.
+%If we run DFS from different source vertices, we obtain different rooted DFS trees. 
+%These are isomorphic---they are different rooted representations of the same underlying graph (tree).
+
+Since the diameter is the intrinsic property of the underlying tree (graph), it doesn't depend on the representation.
+To compute the diameter of a tree, we can get a rooted representation of it by assigning a vertex as the root and run DFS from it.
+Using Algorithm~\ref{alg:find-rooted-tree-diameter}, we can compute the diameter of the rooted representation.
+It is also the diameter of the tree.
+We have found another solution, different from Algorithm~\ref{alg:find-tree-diameter}, to the tree diameter problem.
+
+%Do we actually have to convert an unrooted tree from, say, adjacency lists, to a rooted representation, before applying  Algorithm~\ref{alg:find-rooted-tree-diameter}?
+The process of constructing the rooted representation from the unrooted tree, DFS from the root vertex, is essentially the same as traversing the rooted tree.
+So, Algorithm~\ref{alg:find-rooted-tree-diameter} applies to both rooted $n$-ary trees and unrooted trees given in adjacency lists.
+For the latter case, replace the blue text with the red text.
+
+Interpreting Algorithm~\ref{alg:find-rooted-tree-diameter}, when applied to unrooted trees, as traversing a rooted tree helps prove its correctness.
+The returned value from the DFS function has a clear meaning---the height of the subtree rooted at $u$.
+
+\paragraph{Run time analysis}
+Algorithm~\ref{alg:find-rooted-tree-diameter} runs in $O(n)$ time. It is DFS for a tree. For a rooted representation, it is a postorder traversal.
