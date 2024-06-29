@@ -325,7 +325,47 @@ Other Gray code related Leetcode problems are
 With knowledge presented in this section, solving these problems becomes a manageable task.
 
 \section{Other Bit Operation Problems}
+\label{sec:bit-op-problems}
 
+\subsection{Find the duplicate number}
+\label{subsec:bit-ops-find-duplicate-number}
+We revisit Problem~\ref{prob:find-the-duplicate-number}.
+Consider a simplified variant of this problem in which the duplicate number can appear only 
+exactly two times. That is, the array $a$ contains the entire set $\{1, \cdots, n\}$ with only one number having
+a second occurrence. Then, we can find the duplicate easily. We simply XOR the set $\{1, \cdots, n\}$
+and $a$, one number after another. Due to the commutativity of the XOR operation, all pairs of the same number cancel.
+The duplicate number has three occurrences in the XOR operations, so the last one survive.
+This approach requires constant extra space and uses $\Theta(n)$ time.
+
+The XOR approach does not work for the original problem. However, we can still try to use bit operations to solve it.
+Suppose the numbers of $a$ are represented in $k$ bits. For $i = 1, \cdots, k$, let 
+\begin{equation*}
+    s_i = \sum_{m=1}^{n} I(i\text{-th bit of }m\text{ is 1}),
+\end{equation*}
+where $I(cond) = 1$ if the condition $cond$ is true, 0 otherwise.
+That is, $s_i$ counts the number of set bits on the $i$-th bit of numbers in $\{1, \cdots, n\}$.
+Similarly, let
+\begin{equation*}
+    s'_i = \sum_{j=0}^{n} I(i\text{-th bit of } a[j] \text{ is 1}),
+\end{equation*}
+for $i = 1, \cdots, k$.
+
+Now, suppose the $p$-th bit of the duplicate number is 1, what can we conclude about $s_p$ and $s'_p$?
+$s'_p > s_p$! If $a$ contains the entire set $\{1, \cdots, n\}$ and the duplicate number appears only twice, we have
+$s'_p > s_p$. Replacing any other element of $a$ by the duplicate cannot decrease $s'_p$. So, $s'_p > s_p$ always holds.
+On the other hand, if $s'_p > s_p$, something must have contributed a 1-bit on the $p$-th bit, and that could only
+have come from the duplicate number.
+
+\begin{proposition}\label{propos:find-duplicate-bit-method}
+    With our notation, $s'_p > s_p$ if and only if the $p$-th bit of the duplicate number is 1.
+\end{proposition}
+
+With Proposition~\ref{propos:find-duplicate-bit-method}, 
+we can develop an algorithm that finds the duplicate number in $\Theta(n)$ time and uses only $\Theta(1)$
+extra space. It works by finding all the set bits of the duplicate number.
+
+
+\subsection{Score after flipping matrix}
 \begin{problem}[\href{https://leetcode.com/problems/score-after-flipping-matrix/description/}{Score after Flipping Matrix}]
 We are given an $m \times n$ binary matrix and are allowed two operations on it: flipping an entire row or flipping an entire column.
 The score of a matrix is the sum of all rows when each row is interpreted as a binary number.
@@ -367,6 +407,9 @@ Algorithm~\ref{alg:max-score-after-flipping-matrix} gives a straightforward impl
     \caption{The algorithm for the \href{https://leetcode.com/problems/score-after-flipping-matrix/description/}{Score after Flipping Matrix} problem without modifying the input matrix.}
     \label{alg:max-score-after-flipping-matrix}
 \end{algorithm}
+
+
+\subsection{Bitwise OR of all subsequence sums}
 
 \begin{problem}[\href{https://leetcode.com/problems/bitwise-or-of-all-subsequence-sums/description/}{Bitwise OR of All Subsequence Sums}]
 Given an array of nonnegative integers, find the result of bitwise OR of the sums of all subsequences of that array.
@@ -414,6 +457,9 @@ Since both $s'_{p-1}$ and $a'_p$ are $< 2^j$, $s'_{p-1} + a'_p < 2^{j+1}$. So $2
 We have shown that if bit $j$ of $z'$ is set, then it is also set for $x' | y'$.
 Because higher bits (bits $j+1$, $j+2$, $\cdots$) have no effect on bit $j$ when adding numbers, the same can be said about $z$ and $x | y$.
 \end{proof}
+
+
+\subsection{Single number}
 
 \begin{problem}[Single Number]
 The following problems are to be solved in $O(n)$ time using $O(1)$ extra space.

@@ -381,8 +381,43 @@ It uses constant extra space except for sorting.
 
 
 \section{Other binary search problems}
+
+\subsection{Find the duplicate number}
+\label{subsec:bs-find-duplicate-number}
+
+We revisit Problem~\ref{prob:find-the-duplicate-number}.
+We note that the duplicate number has some special property. 
+For $x$ in $\{1, \cdots, n\}$, define $f(x)$ to be the number of elements of $a$ that is $\le x$.
+The duplicate number is the smallest number such that $f(x) > x$.
+That is, for all $x$ smaller than the duplicate, $f(x) \le x$ and for all $x$ larger than or equal to the duplicate
+number, $f(x) > x$.
+Knowing this property, we can do a binary search in the range $[1, n]$ for the duplicate. The algorithm is given in
+Algorithm~\ref{alg:find-duplicate-binary-search}.
+\begin{algorithm}[tb]
+    \DontPrintSemicolon
+    {\bf FindDuplicateBinarySearch}($a$, $n$)
+    \BlankLine
+    $p \leftarrow 1$\;
+    $q \leftarrow n$\;
+    \While{$p < q$}{
+        $x \leftarrow \lfloor \frac{p+q}{2} \rfloor$\;
+        $f(x) \leftarrow$ count number of elements $\le x$ in $a$\;\label{algln:find-duplicate-binary-search-count}
+        \lIf{$f(x) \le x$}{$p \leftarrow x+1$}
+        \lElse{$q \leftarrow x$}
+    }
+    \Return $x$\;
+    \caption{The binary search approach of finding the duplicate number.\label{alg:find-duplicate-binary-search}}
+\end{algorithm}
+
+\paragraph{Run time analysis}
+Line~\ref{algln:find-duplicate-binary-search-count} of Algorithm~\ref{alg:find-duplicate-binary-search}
+takes $\Theta(n)$ time to traverse the entire array $a$.
+The total running time is $\Theta(n \log n)$, which is pretty acceptable.
+Also, it only requires $O(1)$ extra space.
+
+
 \subsection{Median of two sorted arrays}
-\label{sec:median-of-two-sorted-arrays}
+\label{subsec:median-of-two-sorted-arrays}
 \begin{problem}[\href{https://leetcode.com/problems/median-of-two-sorted-arrays/description/}{Median of Two Sorted Arrays}]
 	Given two sorted arrays $a[0 \cdots m-1]$ and $b[0 \cdots n-1]$, find the median of all elements of $a$ and $b$.
 \end{problem}
