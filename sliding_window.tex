@@ -1,12 +1,12 @@
 \chapter{Sliding window}
 \label{ch:sliding-window}
 
-\begin{problem}[Minimum Window Substring]
+\begin{problem}[\href{https://leetcode.com/problems/minimum-window-substring/description/}{Minimum Window Substring}]
 Given two strings $s$ and $t$ of lengths $m$ and $n$, respectively, return the minimum window substring of $s$ such that every character in $t$ (counting duplicates) is included in the window.
 If there is no such substring, return the empty string.
 \end{problem}
 
-The \href{https://leetcode.com/problems/minimum-window-substring/description/}{Minimum Window Substring} problem 
+The Minimum Window Substring problem 
 is a typical one that is solved using the sliding-window method.
 We keep two pointers into the string $s$, which are the two ends of the sliding window.
 We move the right pointer until we have a valid window---one that contains the multiset of characters in $t$.

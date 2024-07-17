@@ -10,6 +10,9 @@ Most problems involving root binary trees are solved using recursive tree traver
 \section{Morris traversal}
 \label{sec:tree-morris-traversal}
 
+
+
+
 \section{Binary tree traversal}
 
 \begin{problem}[Amount of Time for Binary Tree to Be Infected]
@@ -114,3 +117,42 @@ To balance the subtree rooted at $t$, the minimum number of flows needed is $|f(
 The minimum total number of flows needed is thus $\sum_{t} |f(t) - g(t)|$.
 The summation is interpreted as summing over all edges the flow through an edge, and is computed by a postorder traversal.
 
+\begin{problem}[\href{https://leetcode.com/problems/split-bst/description/}{Split BST}]
+Given a BST and number $x$, split the BST into two BSTs such that all keys in the first BST are less than or equal to $x$ and all keys in the second BST are greater than $x$.
+
+Additionally, most of the structure of the original tree should remain. Formally, for any child $c$ with parent $p$ in the original tree, if they are in the same tree after the split, $c$ should still be child of $p$.
+\end{problem}
+
+The recursive algorithm for this problem is given in Algorithm~\ref{alg:split-bst}.
+\begin{algorithm}[tb]
+    \SetKwProg{Fn}{Function}{}{end}
+    \SetKwFunction{FnSplit}{split}
+    \SetKwData{Left}{left} \SetKwData{Right}{right} \SetKwData{Key}{key}
+    \SetKwData{Root}{root}
+    \SetKwData{Nil}{null}
+    
+    \DontPrintSemicolon
+    
+    \KwIn{BST $T$ and number $x$}
+    \KwOut{BSTs $T_1$ and $T_2$ obtained by splitting $T$ such that all keys in $T_1$ ($T_2$) are $\le x$ ($>x$)}
+    \Fn(\tcp*[f]{Initial call: \FnSplit{$T.\Root$, $x$}}){\FnSplit{$t$, $x$}}{
+        \lIf{$t = \Nil$}{\Return $(\Nil, \Nil)$}
+        \If{$t.\Key \le x$}{
+            $(t_1, t_2) \leftarrow \FnSplit{t.\Right, x}$\;
+            $t.\Right \leftarrow t_1$\;
+            \Return $(t, t_2)$\;
+        }
+        \Else{
+            $(t_1, t_2) \leftarrow \FnSplit{t.\Left, x}$\;
+            $t.\Left \leftarrow t_2$\;
+            \Return $(t_1, t)$\;
+        }
+    }
+    
+    \caption{Recursive algorithm for the \href{https://leetcode.com/problems/split-bst/description/}{Split BST} problem.}
+    \label{alg:split-bst}
+\end{algorithm}
+
+
+
+\section{Binary tree iterator}

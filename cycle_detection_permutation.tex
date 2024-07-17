@@ -1,0 +1,1023 @@
+\chapter{Cycle detection and permutation}
+\label{ch:cycle-detection-permutation}
+
+\section{Cycle detection}
+\label{sec:cycle-detection}
+
+Let $f$ be a map from a finite set $S$ to itself:
+\begin{equation}
+f: S \to S.
+\end{equation}
+For any $x_0$ in $S$, we form a sequence $x_0, x_1 = f(x_0), x_2 = f(x_1), \cdots$.
+Because $S$ is finite, the sequence must eventually use the same value twice---there must be some pair of distinct indices $i$ and $j$ such that $x_i = x_j$.
+Once this happens, the sequence must continue periodically, by repeating the same sequence of values from $x_i$ to $x_{j-1}$.
+\href{https://en.wikipedia.org/wiki/Cycle_detection}{Cycle detection} is the problem of finding the entry point and the length of the loop.
+
+The cycle detection problem is illustrated graphically in Figure~\ref{fig:cycle-detection}. The vertices represent elements of $S$ in the sequence, and the directed edges go from $x_{i-1}$ to $x_i$.
+\begin{figure}[bt]
+\centering
+\begin{tikzpicture}
+    [vertex/.style={circle, draw=blue!50, fill=blue!20, thick,
+                    inner sep=0pt, minimum size=7mm},
+     nonfillvertex/.style={circle, inner sep=0pt,
+                           minimum size=7mm},
+     >=Stealth
+    ]
+
+    \node at (-4.5, 0) [vertex] (x0) {$x_0$};
+    \node at (-3, 0) [vertex] (x1) {};
+    \node at (0:1.5cm) [vertex]  (r1) {};
+    \node at (60:1.5cm) [vertex]  (r2) {};
+    \node at (120:1.5cm) [vertex]  (r3) {};
+    \node at (180:1.5cm) [vertex, fill=yellow!50]  (r4) {};
+    \node at (240:1.5cm) [vertex]  (r5) {};
+    \node at (300:1.5cm) [vertex]  (r6) {};
+
+    \draw [->] (x0) to (x1);
+    \draw [->] (x1) to (r4);
+    \draw [->] (r1) to (r2);
+    \draw [->] (r2) to (r3);
+    \draw [->] (r3) to (r4);
+    \draw [->] (r4) to (r5);
+    \draw [->] (r5) to (r6);
+    \draw [->] (r6) to (r1);
+\end{tikzpicture}
+\caption{The cycle detection problem that starts from $x_0$. The yellow vertex is the entry point of the cycle of length 6 in the example.}
+\label{fig:cycle-detection}
+\end{figure}
+
+\begin{definition}
+Let $S$ be a finite set, $f: S \to S$ be a map from $S$ to itself, and $x_0$ be any element of $S$.
+For any $i > 0$, let $x_i = f(x_{i-1})$. Let $\mu$ be the smallest index such that the value $x_{\mu}$ reappears infinitely often within the sequence of values $x_i$, and let $\lambda$ be the smallest positive integer such that $x_{\mu} = x_{\lambda + \mu}$.
+The cycle detection problem is the task of finding $\lambda$ and $\mu$.
+\end{definition}
+
+We denote a cycle detection problem by the tuple $(S, f, x_0)$, where $f$ and $x_0$ must be explicitly given.
+Starting from $x_0$, we may explore only a subset of $S$, and the cycle detection problem is not concerned with the rest of the set.
+
+\begin{problem}[Linked List Cycle]
+The Leetcode problems \href{https://leetcode.com/problems/linked-list-cycle/description/}{Linked List Cycle}
+and \href{https://leetcode.com/problems/linked-list-cycle-ii/description/}{Linked List Cycle 2} are direct
+applications of the cycle detection problem, in which $S$ is the set of nodes in the linked list
+and $f$ takes a node to its \textsf{next}.
+In these problems, the linked list could actually terminate at \textsf{null} instead of forming a loop.
+We need to check for this case.
+\end{problem}
+
+\subsection{Floyd's tortoise and hare}
+\label{subsec:cycle-detection-floyd}
+The cycle is characterized by a pair of integers $(\mu, \lambda)$ where $\mu \ge 0$ and $\lambda > 0$.
+If there is a cycle, then for any integers $i \ge \mu$ and $k \ge 0$, $x_i = x_{i + k\lambda}$.
+So, $i = k\lambda \ge \mu$ for some $k$ if and only if $x_i = x_{2i}$.
+Floyd's cycle detection algorithm finds repeated values of this special form---one twice as far from the start of the
+sequence as the other---by moving two pointers at different speed.
+
+Suppose we've found $x_{\nu} = x_{2\nu}$ for some $\nu$. We know that $\nu \ge \mu$ and that $\nu$ is a
+multiple of $\lambda$. We put two pointers at indices $0$ and $\nu$ respectively, move each of them forward one step at a time.
+As soon as the pointer with smaller index enters the loop, the two point to the same value because the distance
+between them has not changed.
+
+Finally, once the value of $\mu$ is known, it is trivial to find the periodicity $\lambda$---by searching for the
+first reappearance of $x_{\mu}$ after $x_{\mu}$.
+
+\begin{algorithm}[tb]
+\DontPrintSemicolon
+    \SetKwData{Tortoise}{tortoise}\SetKwData{Hare}{hare}
+    {\bf Floyd}($f$, $x_0$)
+    \BlankLine
+    \Tortoise $\leftarrow f(x_0)$\;
+    \Hare $\leftarrow f(f(x_0))$\;
+    \While{\Tortoise $\ne$ \Hare}{\label{algln:floyd-first-while}
+        \Tortoise $\leftarrow f(\Tortoise)$\;
+        \Hare $\leftarrow f(f(\Hare))$\;
+    }
+    $\mu \leftarrow 0$\;
+    tortoise $\leftarrow x_0$\;
+    \While{\Tortoise $\ne$ \Hare}{\label{algln:floyd-second-while}
+        \Tortoise $\leftarrow f(\Tortoise)$\;
+        \Hare $\leftarrow f(\Hare)$\;
+        $\mu \leftarrow \mu + 1$\;
+    }
+    $\lambda \leftarrow 1$\;
+    \Hare $\leftarrow f(\Tortoise)$\;
+    \While{\Tortoise $\ne$ \Hare}{\label{algln:floyd-third-while}
+        \Hare $\leftarrow f(\Hare)$\;
+        $\lambda \leftarrow \lambda + 1$\;
+    }
+    \caption{Flyod's cycle detection algorithm.\label{alg:cycle-detection-floyd}}
+\end{algorithm}
+
+The Floyd's cycle detection algorithm, given in Algorithm~\ref{alg:cycle-detection-floyd}, has three stages.
+In the first stage, the hare moves twice as fast as the tortoise so the distance between them increases by 1 at each
+step. Eventually, they will both be inside the cycle and then, at some point, the distance between them will be 
+divisible by $\lambda$. This is the while loop in Line~\ref{algln:floyd-first-while} of 
+Algorithm~\ref{alg:cycle-detection-floyd}.
+
+At the end of the first stage, the tortoise is at position $\nu$ and the hare is at $2\nu$. $\nu$ is a multiple of $\lambda$. 
+We move the tortoise to index 0.
+In the second stage, the tortoise and the hare both move one step at each time so that the distance between them is
+kept at $2\nu$. They will agree as soon as the tortoise reaches index $\mu$.
+This stage is the while loop in Line~\ref{algln:floyd-second-while} of
+Algorithm~\ref{alg:cycle-detection-floyd}, at the end of which we've found $\mu$.
+
+In the third stage (Line~\ref{algln:floyd-third-while} of
+Algorithm~\ref{alg:cycle-detection-floyd}),
+the tortoise stays at index $\mu$ and the hare moves until they agree. We found $\lambda$ in this stage.
+
+\paragraph{Run time analysis}
+In the first stage we find the smallest $\nu$ such that $\nu \ge \mu$ and that $\nu$ is a multiple of $\lambda$.
+So, $\nu = \lceil{\frac{\mu}{\lambda}}\rceil \lambda$.
+The tortoise pointer moved $\nu$ times and the hare pointer moved $2\nu$ times.
+In the second stage, we move two pointers $\mu$ times each. In the third stage, we move one pointer $\lambda$ times.
+Thus Algorithm~\ref{alg:cycle-detection-floyd} evaluates $f$ a total of $\Theta(\mu + \lambda)$ times.
+
+\paragraph{Space complexity}
+This algorithm uses $\Theta(1)$ extra space.
+
+\subsection{Brent's algorithm}
+\label{subsec:cycle-detection-brent}
+
+Brent's algorithm finds $\lambda$ first. Once $\lambda$ is known, it is easy to find $\mu$. We keep one pointer at 
+index 0 and move the other pointer to index $\lambda$. Then, we move the two pointers forward one step at each time so
+that the distance between them is kept at $\lambda$. The first time the two pointers agree is when the one with smaller
+index is at $\mu$.
+
+Brent's algorithm finds $\lambda$ with the following two-pointer strategy. Keep the tortoise pointer at index
+$2^k$ while moving the hare pointer from $2^k+1$ to $2^{k+1}$, searching for a match.
+If for some $k$, $2^k \ge \max(\mu, \lambda)$, we will have an agreement.
+So, we test $k = 0, 1, 2, \cdots$.
+The algorithm is given in Algorithm~\ref{alg:cycle-detection-brent}.
+
+\begin{algorithm}[tb]
+\DontPrintSemicolon
+    \SetKwData{Tortoise}{tortoise}\SetKwData{Hare}{hare}
+    {\bf Brent}($f$, $x_0$)
+    \BlankLine
+    \Tortoise $\leftarrow f(x_0)$\;
+    \Hare $\leftarrow f(f(x_0))$\;
+    $\lambda \leftarrow 1$\;
+    $l \leftarrow 1$\;
+    \While{\Tortoise $\ne$ \Hare}{\label{algln:brent-first-while-start}
+        \If{$\lambda = l$}{
+            \Tortoise $\leftarrow$ \Hare\;
+            \Hare $\leftarrow f(\Hare)$\;
+            $l \leftarrow 2l$\;
+            $\lambda \leftarrow 1$\;
+        }
+        \Else{
+            \Hare $\leftarrow f(\Hare)$\;
+            $\lambda \leftarrow \lambda + 1$\;
+        }
+    }\label{algln:brent-first-while-end}
+    \Tortoise $\leftarrow x_0$\;
+    \Hare $\leftarrow x_0$\;
+    \lFor{$i \leftarrow 1$ \KwTo $\lambda$}{\Hare $\leftarrow f(\Hare)$}
+    $\mu \leftarrow 0$\;
+    \While{\Tortoise $\ne$ \Hare}{
+        \Tortoise $\leftarrow f(\Tortoise)$\;
+        \Hare $\leftarrow f(\Hare)$\;
+        $\mu \leftarrow \mu + 1$\;
+    }
+    \caption{Brent's cycle detection algorithm.\label{alg:cycle-detection-brent}}
+\end{algorithm}
+
+We use the following loop invariant to prove the correctness of Brent's algorithm.
+\begin{proposition}\label{propos:cycle-detection-brent-loop-invariant}
+    At the start of each iteration of the while loop of lines \ref{algln:brent-first-while-start}--\ref{algln:brent-first-while-end} of Algorithm~\ref{alg:cycle-detection-brent}, $l$ is the index of tortoise and is a power of 2. The index of hare is $l + \lambda$ and $\lambda \le l$.
+\end{proposition}
+\begin{proof}
+    \textbf{Initialization:} Prior to the first iteration of the loop, the conditions are all true:
+    $l = 1$ and tortoise is at index 1, which is $2^0$. $\lambda = 1$ and hare is at index 2.
+
+    \textbf{Maintenance:} Suppose the conditions are true before one iteration. If the if-branch is taken,
+    $l = \lambda$, we move tortoise to index $l + \lambda = 2l$ and double $l$. After these two operations,
+    $l$ is still the index of tortoise and is a power of 2. We move hare to one after tortoise, and set $\lambda$
+    to 1, which is the distance between tortoise and hare. Also, $\lambda \le l$ holds.
+\end{proof}
+
+\begin{proposition}\label{propos:cycle-detection-brent-lambda-correctness}
+    The while loop of lines \ref{algln:brent-first-while-start}--\ref{algln:brent-first-while-end} of
+    Algorithm~\ref{alg:cycle-detection-brent} terminates and when it does, $l \ge \max(\mu, \lambda)$
+    and $\lambda$ is the length of the cycle.
+\end{proposition}
+\begin{proof}
+    The value of $l$ doubles whenever hare moves $l$ steps. So eventually, $l$ will increase to be
+    $\ge \max(\mu, \lambda)$. And when this becomes true, tortoise will be in the cycle. As hare moves
+    away from tortoise, the two will agree before or when their distance reaches $l$ and the loop terminates.
+
+    We still need to show that the loop won't terminate when $l < \max(\mu, \lambda)$.
+    If $l < \mu$, tortoise has not entered the cycle and the two won't agree.
+    If $l < \lambda$, proposition~\ref{propos:cycle-detection-brent-loop-invariant} says that the 
+    distance between tortoise and hare is $\le l$ which is $<$ the cycle length. So, the two can't agree either.
+
+    When the loop terminates, the distance between tortoise and hare must be a multiple of the cycle length.
+    The last time $l$ is doubled, to a value $\ge \max(\mu, \lambda)$, the variable $\lambda$ is set to 1,
+    and only increments one at a time. So, the terminate terminates as long as $\lambda$ reaches the 
+    cycle length.
+\end{proof}
+
+Proposition~\ref{propos:cycle-detection-brent-lambda-correctness} states that Brent's algorithm correctly
+finds $\lambda$. It is trivial that the rest of Algorithm~\ref{alg:cycle-detection-brent} finds $\mu$
+correctly.
+
+\paragraph{Run time analysis}
+In the proof of Proposition~\ref{propos:cycle-detection-brent-lambda-correctness}, we see that when the first while
+loop terminates, $l$ is the smallest power of 2 that is $\ge \max(\mu, \lambda)$.
+So, $l \le 2(\mu + \lambda)$. The tortoise is at $l$ and the hare is at $l + \lambda$ when the loop terminates.
+This while loop takes $\Theta(\mu + \lambda)$ times.
+The rest of the procedure takes $\Theta(\mu + \lambda)$ time to finish. Thus, the total running time of 
+Brent's algorithm is $\Theta(\mu + \lambda)$.
+
+\paragraph{Space complexity}
+This algorithm uses $\Theta(1)$ extra space.
+
+
+
+\subsection{Some cycle detection problems}
+\label{subsec:cycle-detection-problems}
+
+We analyze a few Leetcode problems that can be reduced to cycle detection.
+The difficult part is to identify the given problem as a cycle detection problem.
+% We look for the ``Markov'' property---a sequence in which the value of one element only depends on its immediate predecessor---and whether the set of all possible values is finite.
+
+\subsubsection{Cleaning robot}
+\begin{problem}[\href{https://leetcode.com/problems/number-of-spaces-cleaning-robot-cleaned/}{Number of Spaces Cleaning Robot Cleaned}]
+A room is represented by a binary matrix of $m\times n$ tiles.
+A value of 0 means that the tile is empty while a value of 1 means that it contains an object.
+
+A cleaning robot starts at the top left corner of the room, which is known to be empty, and is facing right. The robot will continue heading straight until it reaches the edge of the room or it hits an object, after which it will turn 90 degrees clockwise and repeat this process. The starting tile and all tiles that the robot visits are cleaned by it.
+
+Find the number of tiles the robot cleans if it runs indefinitely.
+\end{problem}
+
+The robot will always be moving, either advancing or turning. 
+We need a stopping criterion, knowing that after which the robot will not be visiting new tiles.
+Will the robot repeat itself?
+
+The state of the robot is uniquely characterized by its position and facing direction. For the given matrix as input, if the current position and direction of the robot is known, we know its position and direction after one move.
+So, we use a 3-vector, $(x, y, d)$ where $d$ takes values from the set of four directions: right, down, left, up, to describe the state of the robot.
+There are $4mn$ possible states. (Actually not quite as many because the robot can never get into an occupied tile.)
+Let $S$ be the set of all possible states.
+The current state completely determines the next state. The way the robot moves from one state to the next defines a map $f$ from $S$ to itself.
+The initial state is $(0, 0, \text{right})$.
+So it's a cycle detection problem.
+
+The problem asks for the number of unique $(x, y)$ pairs the robot visits.
+We run a cycle detection algorithm, and use some extra data structure to keep the $(x, y)$ pairs seen, for example, a set or an $m \times n$ boolean matrix will work.
+We don't have to run the cycle detection algorithm to its completion.
+For example, with Floyd's algorithm, when the tortoise and the hare first meet, the hare has covered all possible states on the path, so we can stop.
+
+
+\subsubsection{Find the duplicate number}
+\label{subsubsec:cycle-detection-find-duplicate-number}
+
+% The next problem can be solved with a variety of algorithmic techniques. In one of them, it is reduced to cycle detection.
+
+\begin{problem}[\href{https://leetcode.com/problems/find-the-duplicate-number/description/}{Find the Duplicate Number}]
+\label{prob:find-the-duplicate-number}
+We are given an array $a$ of length $n+1$ that contains numbers from the set $\{1, \cdots, n\}$. 
+Only one number can appear more than once in the array.
+We are asked to find the duplicate number.
+
+Note that the duplicate number can occur more than two times. That is, not all numbers from the set $\{1, \cdots, n\}$ have to be present in the array.
+For example, $n = 4$, $a = [3, 1, 3, 4, 2]$ is a valid input. $n = 3$, $a = [2, 2, 2, 2]$ is also a valid input.
+
+In addition, the problem restricts that we are not allowed to modify the input array and that only $O(1)$ extra
+space can be used.
+\end{problem}
+
+% With the constraint stated in the problem, it's easy to know the existence of the duplicate. However, it should also be
+% noted that the duplicate can appear more than two times; and if this is the case, some number(s) from the set is not 
+% contained in $a$.
+
+The space constraint makes the problem quite difficult.
+A na\"ive approach is to check the occurrences of $1, 2, \cdots, n$ and find out the duplicate number. The run time of this approach is $\Theta(n^2)$.
+
+% \paragraph{Reducing to cycle detection}
+It takes some really hard thinking to get a $\Theta(n)$ time solution.
+One helpful observation is that all the array elements are in the range $[1, n]$, which are valid indices into the array $a$. 
+
+Let $S = \{0, 1, \cdots, n\}$. We define a map $f: S \to S$ by $f(i) = a_i$.
+We can formulate a cycle detection problem $(S, f, 0)$.
+Let the solution to this problem be $(\mu, \lambda)$.
+Because $0$ is not in the image of $f$, $\mu \ge 1$ in this problem.
+$x_{\mu} = x_{\mu + \lambda}$ in the sequence implies that $a[x_{\mu - 1}] = a[x_{\mu + \lambda - 1}]$.
+We also have $x_{\mu - 1} \ne x_{\mu + \lambda - 1}$, because $x_{\mu - 1}$ is not part of the cycle.
+Thus $a$ contains the same number at two difference indices, we've found the duplicate number.
+The duplicate number is $x_{\mu}$ in the sequence, or the entry point of the cycle.
+
+% So, starting with $x_0 = 0$, we can form a sequence by letting $x_{i+1} = a[x_i]$.
+% $x_0, x_1, \cdots$ is an infinite sequence will all possible elements coming from the set 
+% $\{0, 1, \cdots, n\}$. This sequence satisfies the conditions to be an input to the cycle detection problem.
+% Namely,
+% \begin{enumerate}
+%     \item[{\bf (a)}] it's an infinite sequence with all elements in a finite set, and
+%     \item[{\bf (b)}] any element in the sequence is only determined by its immediate predecessor.
+% \end{enumerate}
+% So, does the problem of finding the duplicate number translate into one that finds cycle in an infinite sequence?
+% 
+% Suppose that $x_j$ is the first repeating number and that $x_j = x_i$, $0 < i < j$.
+% Since $x_j = a[x_{j-1}]$ and $x_i = a[x_{i-1}]$, the elements of $a$ at indices $i-1$ and $j-1$ are equal.
+% It must be the duplicate number!
+% So, the problem actually asks for the entry point of the cycle. We can use Floyd's or Brent's cycle detection algorithm
+% to find the duplicate number.
+
+In this problem, $\mu + \lambda \le n+1$. So, the running time is $\Theta(n)$
+using either Floyd's or Brent's algorithm. Also, only constant extra space is required.
+
+This problem can be solved by a variety of other algorithmic techniques. We will revisit it in numerous other places: Chapters~\ref{sec:permutation} (Page~\pageref{subsubsec:permutation-find-duplicate-number}), \ref{ch:bit-ops} (Page~\pageref{subsec:bit-ops-find-duplicate-number}), and \ref{ch:bs} (Page~\pageref{subsec:bs-find-duplicate-number}).
+
+
+
+\section{From cycle detection to permutation}
+
+The cycle detection problem only studies the part of $S$ that is reachable from the initial element.
+Now, we consider the properties of the entire set $S$ under the map $f$.
+To help visualize, we model $f: S \to S$ as a directed graph, where every element of $S$ is represented by a vertex and $f(u) = v$ is represented by a directed edge from $u$ to $v$.
+The resulting graph has one or more disjoint components, where each component is like the one in Figure~\ref{fig:cycle-detection}.
+An example is given in Figure~\ref{fig:finite-set-general-map}.
+\begin{figure}[bt]
+\centering
+\begin{tikzpicture}
+    [vertex/.style={circle, draw=blue!50, fill=blue!20, thick,
+                    inner sep=0pt, minimum size=5mm},
+     nonfillvertex/.style={circle, inner sep=0pt,
+                           minimum size=5mm},
+     >=Stealth
+    ]
+
+    \node at (90:1.25cm) [vertex]  (r1) {};
+    \node at (162:1.25cm) [vertex]  (r2) {};
+    \node at (234:1.25cm) [vertex]  (r3) {};
+    \node at (306:1.25cm) [vertex]  (r4) {};
+    \node at (18:1.25cm) [vertex]  (r5) {};
+    
+    \node at (4, 0) [vertex] (v5) {};
+    \node [vertex] (v1) [right=of v5] {};
+    \node [vertex] (v2) [right=of v1] {};
+    \node [vertex] (v3) [below=of v2] {};
+    \node [vertex] (v4) [left=of v3] {};
+    \node [vertex] (v6) [above=of v1] {};
+    \node [vertex] (v7) [right=of v6] {};
+    \node [vertex] (v8) [right=of v2] {};
+
+    \draw [->] (r1) to (r2);
+    \draw [->] (r2) to (r3);
+    \draw [->] (r3) to (r4);
+    \draw [->] (r4) to (r5);
+    \draw [->] (r5) to (r1);
+    \draw [->] (v5) to (v1);
+    \draw [->] (v1) to (v2);
+    \draw [->] (v2) to (v3);
+    \draw [->] (v3) to (v4);
+    \draw [->] (v4) to (v1);
+    \draw [->] (v6) to (v1);
+    \draw [->] (v7) to (v6);
+    \draw [->] (v8) to (v2);
+    
+    % draw the bounding box
+    \draw ([shift={(-5pt, -5pt)}]current bounding box.south west) rectangle
+          ([shift={(+5pt, +5pt)}] current bounding box.north east);
+\end{tikzpicture}
+\caption{Graphical representation of a general map $f$ from a finite set $S$ to itself.}
+\label{fig:finite-set-general-map}
+\end{figure}
+
+The following observations can be made to the graphical representation of a general map $f: S \to S$.
+Every vertex has one outgoing edge. This is because $f$ is a map on $S$.
+Thus the number of edges as well as the number of vertices is $|S|$.
+Every connected component is either a cycle (left of Figure~\ref{fig:finite-set-general-map}) or a cycle with one or more incident ``lines'' (right of Figure~\ref{fig:finite-set-general-map}). A line can intersect the cycle at any vertex on that cycle.
+The identity map is represented by $|S|$ 1-cycles (self loops).
+
+If $f$ is bijective, every vertex has one incoming edge.
+Its graphical representation is thus a union of cycles.
+Such a map is a permutation of $S$. Permutation is the topic of the next section. For now, we only have to know that it is a bijective map.
+
+For any general map $f: S \to S$, $f$ is bijective if restricted to certain subset of $S$, for example, when $f$ is restricted to the set of elements on one cycle.
+There is a maximal subset of $S$, $\mathcal{S}$, such that $f$ is bijective when restricted to $\mathcal{S}$.
+$\mathcal{S}$ is the set of all elements on a cycle.
+
+
+
+
+\section{Permutation}
+\label{sec:permutation}
+
+A permutation of a set $S$ is a bijective map $p$ from $S$ to itself:
+\begin{equation}
+p: S \to S.
+\end{equation}
+
+Earlier in this chapter, we developed graphical representations of permutations. A permutation is represented by the union of one or more disjoint cycles.
+This continues to be helpful, so we give an example graphical representation in Figure~\ref{fig:permutation-cycles}.
+\begin{figure}[bt]
+\centering
+\begin{tikzpicture}
+    [vertex/.style={circle, draw=blue!50, fill=blue!20, thick,
+                    inner sep=0pt, minimum size=5mm},
+     nonfillvertex/.style={circle, inner sep=0pt,
+                           minimum size=5mm},
+     >=Stealth
+    ]
+
+    \node at (90:1.25cm) [vertex]  (r1) {};
+    \node at (162:1.25cm) [vertex]  (r2) {};
+    \node at (234:1.25cm) [vertex]  (r3) {};
+    \node at (306:1.25cm) [vertex]  (r4) {};
+    \node at (18:1.25cm) [vertex]  (r5) {};
+    \draw [->] (r1) to (r2);
+    \draw [->] (r2) to (r3);
+    \draw [->] (r3) to (r4);
+    \draw [->] (r4) to (r5);
+    \draw [->] (r5) to (r1);
+    
+    \node at (4, 0.5) [vertex] (s1) {};
+    \node [vertex] (s2) [right=of s1] {};
+    \node [vertex] (s3) [below=of s2] {};
+    \node [vertex] (s4) [left=of s3] {};
+    \draw [->] (s1) to (s2);
+    \draw [->] (s2) to (s3);
+    \draw [->] (s3) to (s4);
+    \draw [->] (s4) to (s1);
+    
+    \node at (8, 0) [vertex] (t1) {};
+    \draw [->] (t1) .. controls +(120:1.5cm) and +(60:1.5cm) .. (t1);
+    
+    % draw the bounding box
+    \draw ([shift={(-5pt, -5pt)}]current bounding box.south west) rectangle
+          ([shift={(+5pt, +5pt)}] current bounding box.north east);
+\end{tikzpicture}
+\caption{Graphical representation of a permutation.}
+\label{fig:permutation-cycles}
+\end{figure}
+
+In this section, we consider permutations of the set of indices: $\{1, \cdots, n\}$ (or $\{0, \cdots, n-1\}$).
+For example, the table
+\begin{tabular}{r|ccccc}
+    $i$    & 1 & 2 & 3 & 4 & 5\\
+    \hline
+    $p(i)$ & 3 & 5 & 4 & 1 & 2
+\end{tabular}
+exhibits a permutation $p$ of the set $\{1, 2, 3, 4, 5\}$: $p(1)=3$, etc.
+
+Rather than the tabular form in the above example, permutations are conveniently represented by the \emph{cycle notation}.
+The permutation $p$ in the above example is written as $(341)(25)$ in cycle notation, meaning that $p(3) = 4$, $p(4) = 1$, $p(1) = 3$, $p(2) = 5$, and $p(5) = 2$.
+
+A few points about the cycle notation:
+\begin{itemize}
+    \item An $n$-cycle can be written in $n$ equivalent ways---the start index doesn't matter. For example, $(341)$, $(413)$, and $(134)$ represent the same permutation.
+    \item If two cycles have a common index,  they can be composed into one cycle. For example, $(12)(13)$ represents the same permutation as $(132)$. Note that the product $pq$ of permutations $p$ and $q$ should be interpreted as $q$ followed by $p$, or $p \circ q$ using the notation of function composition.
+    \item The composition of permutations are generally noncommutative. For example, $(12)(13) = (132)$ and $(13)(12) = (123)$. But two disjoint cycles---sharing no common index---are commutative. More generally, if two permutations $p$ and $q$ have no common index in their cycle notations, they commute. This is the case where $p$ and $q$ operate on disjoint subsets of indices.
+    \item If permutation $p$ fixes an index, that index doesn't appear in the cycle notation of $p$. That means 1-cycles like $(1)$ are omitted in the cycle notation. The identity permutation is denoted by $1$.
+    \item In a cycle notation for a permutation, every index appears at most once.
+    \item Every permutation can be written as the product of disjoint cycles. It is unique up to the order of the cycles and the start index of each cycle. The process is referred to as \emph{cycle decomposition}.
+    \item For $k \ge 2$, the inverse of cycle $(i_1 i_2 \cdots i_k)$ is $(i_k i_{k-1} \cdots i_1)$. It is easy to verify. Also, given the cycle decomposition of any permutation, we can get its inverse in this way.
+\end{itemize}
+
+The readers are encouraged to check out Chapter 1.5 of \cite{artin2011algebra} for a better treatment of the definition and representation of permutations, and illustrations of composition of permutations.
+
+The set of all permutations of a set forms a group under the composition of functions.
+Permutations thus have lots of structure.
+Moreover, the groups of permutations are special in that every finite group is isomorphic to some subgroup of some permutation group. So the study of groups of permutations is meaningful.
+Refer to Chapters 2, 6.11, 7.1, and 7.5 of \cite{artin2011algebra} for more details.
+
+It doesn't matter how the indices are labeled. They can be $0$, $1$, $2$, $\cdots$, or $a$, $b$, $c$, $\cdots$.
+It is most convenient for us to work with the set of indices $\{0, 1, \cdots, n-1\}$,
+though for some problems, it is most natural to work with 1-based indices.
+We will point it out in those cases. Let's continue our discussion with 0-based indices.
+
+A permutation $p$ of the set of indices $\{0, 1, \cdots, n-1\}$ can be represented by a size-$n$ array $a$, where $a_i = p(i)$.
+We call $a$ the array representation of permutation $p$.
+If an array can be regarded as the array representation of some permutation, we call it a permutation array.
+Following Algorithm~\ref{alg:permutation-cycle-decomposition}, we obtain the cycle notation for $p$ from its array representation.
+It works by walking each cycle.
+\begin{algorithm}[tb]
+    \SetKw{Continue}{continue}
+    \SetKwInOut{Input}{input}
+    \SetKwInOut{Output}{output}
+    \SetKwData{Cycles}{cycles}
+    \SetKwData{Cycle}{cycle}
+    \SetKwData{Seen}{seen}
+    \SetKwData{True}{true}
+    \SetKwData{False}{false}
+    \DontPrintSemicolon
+    
+    \Input{Array representation $a[0 \cdots n-1]$ of permutation $p$}
+    \Output{Cycle notation of $p$}
+    \BlankLine
+    Let \Cycles be an empty list\;
+    Let \Seen be a boolean array of size $n$, initialized to all \False\;
+    \For{$i \leftarrow 0$ \KwTo $n-1$}{
+        \lIf{$\Seen[i]$}{\Continue}
+        Let \Cycle be an empty list\;
+        $j \leftarrow i$\;
+        \Repeat{$j = i$}{ \label{algln:permutation-cycle-decomposition-start-cycle}
+            $\Seen[j] \leftarrow \True$\;
+            Append $j$ to the end of \Cycle\;
+            $j \leftarrow a_j$\;
+        } \label{algln:permutation-cycle-decomposition-end-cycle}
+        \lIf{size of \Cycle $> 1$}{Append \Cycle to \Cycles}
+    }
+    \Return \Cycles;
+    
+    \caption{Cycle decomposition of a permutation represented as an array.}
+    \label{alg:permutation-cycle-decomposition}
+\end{algorithm}
+
+Note that the inner loop between Line~\ref{algln:permutation-cycle-decomposition-start-cycle} and Line~\ref{algln:permutation-cycle-decomposition-end-cycle} must terminate since the cycle is finite.
+The total running time of Algorithm~\ref{alg:permutation-cycle-decomposition} is $\Theta(n)$ as we work on each cycle only once.
+
+The other direction, to obtain the array representation of a permutation from its cycle notation, is straightforward and we won't give the pseudocode here.
+
+Now, we consider the problem of finding the inverse of a permutation. The inverse exists since by definition, a permutation is a bijective map.
+If permutation $p$ is given in array representation, the inverse can be obtained directly by $p^{-1}(p(i)) = i$.
+If it is given in cycle notation, we obtain its inverse by reversing each cycle. This follows from the property of cycle notation.
+
+So far, we know how to convert between the array representation and cycle notation of a permutation and how to find the inverse permutation under either representation.
+To compute the product of two permutations is easy to do if they are given in array representation.
+If they are given in cycle notation, it is best to convert them to array representation first.
+
+If we are given a array $a$ that represents a permutation $p$. We can sort $a$ in place in linear time by applying the similar idea as in cycle decomposition.
+Of course, sorting such an array is trivial: we simply write through it, $a[0] \leftarrow 0$, $a[1] \leftarrow 1$, etc.
+However, the idea in such a sorting algorithm, which is called \emph{cycle sort}~\cite{haddon1990cycle}, turns out to be quite useful in solving other problems, for which we will see examples later in this chapter.
+
+Algorithm~\ref{alg:permutation-cycle-sort} shows cycle sort.
+It runs in $\Theta(n)$ time and uses $\Theta(1)$ extra space.
+Like in cycle decomposition, we work on each cycle independently.
+Line~\ref{algln:cycle-sort-write-to-pos} puts $j$ into its correct position, $a[j]$.
+If we encounter cycle $(i_1 i_2 \cdots i_k)$ for the first time in the cycle sort procedure ($i_1$ is the smallest among numbers in this cycle), what Line~\ref{algln:cycle-sort-write-to-pos} does is to put $i_2$ into its correct position in the array and change the cycle to $(i_1 i_3 \cdots i_k)$.
+We do this repeatedly in the while loop until all indices in this cycle are fixed.
+For instance, in the last iteration of this while loop, the cycle is $(i_1 i_k)$ and we swap the contents of $a[i_1]$ and $a[i_k]$.
+Figure~\ref{fig:cycle-sort-example} shows cycle sort in action.
+\begin{algorithm}[tb]
+    \SetKwInOut{Input}{input}
+    \SetKwInOut{Output}{output}
+    \DontPrintSemicolon
+    
+    \Input{Array representation $a[0 \cdots n-1]$ of permutation $p$}
+    \Output{$a$ in sorted order}
+    \BlankLine
+    \For{$i \leftarrow 0$ \KwTo $n-1$}{
+        \While{$i \ne a_i$}{
+            $j \leftarrow a_i$\;
+            Swap $a[i]$ and $a[j]$\label{algln:cycle-sort-write-to-pos}\;
+        }
+    }
+    
+    \caption{Cycle sort.}
+    \label{alg:permutation-cycle-sort}
+\end{algorithm}
+
+\begin{figure}[tb]
+\centering
+\begin{tikzpicture}
+    [vertex/.style={circle, draw=blue!50, fill=blue!20, thick,
+                    inner sep=0pt, minimum size=6mm},
+     nonfillvertex/.style={circle, inner sep=0pt,
+                           minimum size=6mm},
+     % every new ->/.style={shorten >=1pt},
+     graphs/every graph/.style={edges={rounded corners}},
+     skip loop/.style={to path={-- ++(0, #1) -| (\tikztotarget)}},
+     >=Stealth
+    ]
+
+    \matrix[row sep=15mm, column sep=7mm]
+    {
+        \node (v11) [vertex] {$5$};
+        & \node (v12) [vertex] {$2$};
+        & \node (v13) [vertex] {$4$};
+        & \node (v14) [vertex] {$1$};
+        & \node (v15) [vertex] {$3$};\\
+        \node (v21) [vertex] {$5$};
+        & \node (v22) [vertex] {$2$};
+        & \node (v23) [vertex] {$4$};
+        & \node (v24) [vertex] {$1$};
+        & \node (v25) [vertex] {$3$};\\
+        \node (v31) [vertex] {$5$};
+        & \node (v32) [vertex] {$2$};
+        & \node (v33) [vertex] {$4$};
+        & \node (v34) [vertex] {$1$};
+        & \node (v35) [vertex] {$3$};\\
+        \node (v41) [vertex] {$5$};
+        & \node (v42) [vertex] {$2$};
+        & \node (v43) [vertex] {$4$};
+        & \node (v44) [vertex] {$1$};
+        & \node (v45) [vertex] {$3$};\\
+        \node (v51) [vertex] {$5$};
+        & \node (v52) [vertex] {$2$};
+        & \node (v53) [vertex] {$4$};
+        & \node (v54) [vertex] {$1$};
+        & \node (v55) [vertex] {$3$};\\
+    };
+    
+    \graph[use existing nodes]
+    {
+        v11 -> v12 -> v13 -> v14 -> v15; v15 ->[skip loop=-7mm] v11;
+        v21 -> v22 -> v23 -> v24; v24 ->[skip loop=-7mm] v21; v25 ->[loop above] v25;
+        v31 ->[loop above] v31; v32 -> v33 -> v34; v34 ->[skip loop=-7mm] v32; v35 ->[loop above] v35;
+        v41 ->[loop above] v41; v42 ->[loop above] v42; v43 -> v44; v44 ->[skip loop=-7mm] v43; v45 ->[loop above] v45;
+        v51 ->[loop above] v51; v52 ->[loop above] v52; v53 ->[loop above] v53; v54 ->[loop above] v54; v55 ->[loop above] v55;
+    };
+    
+    \node [right=1cm] at (v15)
+    {
+        \begin{tabular}{|r|c|c|c|c|c|}
+            \hline
+            $i$ & 1 & 2 & 3 & 4 & 5\\
+            \hline
+            $a[i]$ & 3 & 4 & 5 & 1 & 2\\
+            \hline
+        \end{tabular}
+    };
+    
+    \node [right=1cm] at (v25)
+    {
+        \begin{tabular}{|r|c|c|c|c|c|}
+            \hline
+            $i$ & 1 & 2 & 3 & 4 & 5\\
+            \hline
+            $a[i]$ & 5 & 4 & 3 & 1 & 2\\
+            \hline
+        \end{tabular}
+    };
+    
+    \node [right=1cm] at (v35)
+    {
+        \begin{tabular}{|r|c|c|c|c|c|}
+            \hline
+            $i$ & 1 & 2 & 3 & 4 & 5\\
+            \hline
+            $a[i]$ & 2 & 4 & 3 & 1 & 5\\
+            \hline
+        \end{tabular}
+    };
+    
+    \node [right=1cm] at (v45)
+    {
+        \begin{tabular}{|r|c|c|c|c|c|}
+            \hline
+            $i$ & 1 & 2 & 3 & 4 & 5\\
+            \hline
+            $a[i]$ & 4 & 2 & 3 & 1 & 5\\
+            \hline
+        \end{tabular}
+    };
+    
+    \node [right=1cm] at (v55)
+    {
+        \begin{tabular}{|r|c|c|c|c|c|}
+            \hline
+            $i$ & 1 & 2 & 3 & 4 & 5\\
+            \hline
+            $a[i]$ & 1 & 2 & 3 & 4 & 5\\
+            \hline
+        \end{tabular}
+    };
+\end{tikzpicture}
+\caption{The cycle sort procedure on the example cycle $(34512)$. Shown are the content of the array and its graphical representation before each iteration of the outer for-loop.}
+\label{fig:cycle-sort-example}
+\end{figure}
+
+\begin{proposition}\label{propos:cycle-sort-property}
+The cycle sort procedure has the following property.
+\begin{enumerate}
+    \item[\textbf{(a)}] The only type of modifications we make to the permutation array $a$ is swapping two of its elements.
+    \item[\textbf{(b)}] Every swap puts at least one index into its correct position, that is, $x$ is put into $a[x]$.
+    \item[\textbf{(c)}] If at some point before or during the procedure, $a[x] = x$, then $a[x]$ is never updated afterwards.
+\end{enumerate}
+\end{proposition}
+The last point is most easily seen from the graphical representation: When a vertex becomes a 1-cycle (self loop), it never changes afterwards.
+
+There is an even simpler method of sorting a permutation array based on what we have learned from this chapter.
+Let $a$ be the array representation of permutation $p$.
+First, we obtain the inverse of $p$ in array representation $b$.
+Then, we compose $a$ and $b$ to get the identity permutation, and store it into $a$.
+Thus $a$ is sorted. The running time is also $\Theta(n)$.
+However, this method uses $\Theta(n)$ extra space in $b$.
+
+
+
+\subsection{Some permutation problems}
+
+Cycle decomposition and cycle sorting apply the idea of cycle finding to permutation arrays.
+It turns out that the same cycle finding idea can be applied to arrays that are not strictly permutation arrays. They just have to be ``close to'' a permutation array. For example, take a permutation array and mutate one or a few of its elements.
+
+We present a few such problems in this section. The cycle finding idea that we use to solve them is referred to as the permutation technique.
+The characteristic of the permutation technique is that it solves the given problem involving a pseudo-permutation array as the input in linear time using constant extra space by modifying the input array in place, just like what we saw in cycle sort.
+
+\subsubsection{Missing number}
+
+\begin{problem}[\href{https://leetcode.com/problems/missing-number/description/}{Missing Number}]
+Given an array $a$ containing $n$ distinct numbers in the range $[0, n]$, return the only number in the range that is missing from the array.
+\label{prob:missing-number}
+\end{problem}
+
+This problem is very easy. We only aim at solutions that runs in $\Theta(n)$ time and uses $\Theta(1)$ extra space.
+We know the sum of the set $\{0, 1, \cdots, n\}$ and we compute the sum of the entire array. The difference between them is the missing number.
+Another approach uses bitwise xor operation. We talk about bitwise operations in Chapter~\ref{ch:bit-ops}.
+We take the bitwise xor of the set $\{0, 1, \cdots, n\}$ and all numbers in the array. The result is the missing number. Because all other numbers appear twice in the process and thus cancel.
+Here we used properties of bitwise xor such as commutativity and associativity.
+These two approaches don't modify the input array.
+
+Next, we develop a solution to the Missing Number problem using the permutation technique.
+First, imagine we extend the input array by setting $a[n]$ to the missing number, $u$.
+$a$ is then a representation of a permutation $p$ of $S = \{0, 1, \cdots, n\}$.
+The graphical representation of $p$ is shown in Figure~\ref{fig:missing-number}.
+Note that the edge from $n$ to $u$ doesn't exist in the input array. So it is marked in dashed line.
+\begin{figure}[tb]
+\centering
+\begin{tikzpicture}
+    [vertex/.style={circle, draw=blue!50, fill=blue!20, thick,
+                    inner sep=0pt, minimum size=5mm},
+     nonfillvertex/.style={circle, inner sep=0pt,
+                           minimum size=5mm},
+     >=Stealth
+    ]
+
+    \node at (90:1.25cm) [vertex]  (r1) {};
+    \node at (162:1.25cm) [vertex]  (r2) {};
+    \node at (234:1.25cm) [vertex]  (r3) {};
+    \node at (306:1.25cm) [vertex]  (r4) {};
+    \node at (18:1.25cm) [vertex]  (r5) {};
+    \draw [->] (r1) to (r2);
+    \draw [->] (r2) to (r3);
+    \draw [->] (r3) to (r4);
+    \draw [->] (r4) to (r5);
+    \draw [->] (r5) to (r1);
+    
+    \node at (6, 0) (placeholder) {};
+    \node at ($(placeholder)+(0:1.5cm)$) [vertex] (s1) {};
+    \node at ($(placeholder)+(60:1.5cm)$) [vertex] (s2) {};
+    \node at ($(placeholder)+(120:1.5cm)$) [vertex] (s3) {};
+    \node at ($(placeholder)+(180:1.5cm)$) [vertex] (s4) {$n$};
+    \node at ($(placeholder)+(240:1.5cm)$) [vertex] (s5) {$u$};
+    \node at ($(placeholder)+(300:1.5cm)$) [vertex] (s6) {};
+    \draw [->] (s1) to (s2);
+    \draw [->] (s2) to (s3);
+    \draw [->] (s3) to (s4);
+    \draw [->, dashed] (s4) to (s5);
+    \draw [->] (s5) to (s6);
+    \draw [->] (s6) to (s1);
+    
+    % draw the bounding box
+    \draw ([shift={(-5pt, -5pt)}]current bounding box.south west) rectangle
+          ([shift={(+5pt, +5pt)}] current bounding box.north east);
+\end{tikzpicture}
+\caption{Graphical illustration of the \href{https://leetcode.com/problems/missing-number/description/}{Missing Number} problem. The vertex $u$ corresponds to the missing number. The dashed edge does not exist in the map represented by the input array.}
+\label{fig:missing-number}
+\end{figure}
+
+Another point of view of the problem is that $a$ almost represents a permutation $p'$ of $S'=\{0, 1, \cdots, n-1\}$ except that at most one element can be replaced by $n$.
+With this interpretation, the missing number $u$ still resides in the vertex pointed to by the dashed edge in Figure~\ref{fig:missing-number}.
+It is the only vertex without an actual (solid) incident edge.
+
+We see from Figure~\ref{fig:missing-number} that the missing number starts a non-cycle path that ends on $n$. Based on this observation, 
+Algorithm~\ref{alg:permutation-missing-number} finds the missing number by slightly modifying cycle sort.
+It finds the missing number in two steps. First, it runs cycle sort. Well, almost.
+% $a$ is almost an array representation of permutation $p$ of indices $\{0, \cdots, n-1\}$, except that at most one element can be replace by $n$.
+% If we run cycle sort on $a$, 
+The inner while loop can end in two ways: the normal way where we complete a cycle, like in cycle sort, or when we encounter $n$, because $a[n]$ is not defined.
+So we add Line~\ref{algln:permutation-missing-number-break-on-n} in Algorithm~\ref{alg:permutation-missing-number} to account for the latter case. And this is the only difference between the first step of Algorithm~\ref{alg:permutation-missing-number} and cycle sort.
+\begin{algorithm}[tb]
+    \SetKwInOut{Input}{input} \SetKwInOut{Output}{output}
+    \SetKw{And}{and}
+    \SetKw{Break}{break}
+    \DontPrintSemicolon
+    
+    \Input{Array $a[0\cdots n-1]$ containing distinct numbers in the set $\{0, \cdots, n\}$}
+    \Output{The only missing number in $a$}
+    \BlankLine
+    
+    \tcp{First step, cycle sort}
+    \For{$i \leftarrow 0$ \KwTo $n-1$}{
+        \While{$i \ne a_i$}{
+            \lIf{$a_i = n$}{\Break}\label{algln:permutation-missing-number-break-on-n}
+            $j \leftarrow a_i$\;
+            Swap $a[i]$ and $a[j]$
+        }
+    }
+    \tcp{Second step, find the missing number in almost sorted array}
+    \For{$i \leftarrow 0$ \KwTo $n-1$}{
+        \lIf{$i \ne a_i$}{\Return i}
+    }
+    \Return $n$\;
+    
+    \caption{Permutation method to the \href{https://leetcode.com/problems/missing-number/description/}{Missing Number} problem.}
+    \label{alg:permutation-missing-number}
+\end{algorithm}
+
+We show that Algorithm~\ref{alg:permutation-missing-number} always terminates and that when it does, it outputs the correct missing number.
+If the missing number is $n$, the first step of Algorithm~\ref{alg:permutation-missing-number} just runs cycle sort. And it clearly outputs $n$ correctly.
+We consider the case where the missing number is not $n$.
+
+To see why Algorithm~\ref{alg:permutation-missing-number} always terminates, note that complete cycles are not affected. Algorithm~\ref{alg:permutation-missing-number} works on each complete cycle independently just like cycle sort.
+Any vertex not on a cycle is on the path ending at $n$.
+The inner while-loop thus terminates at Line~\ref{algln:permutation-missing-number-break-on-n}.
+
+The second step of Algorithm~\ref{alg:permutation-missing-number} and the correctness of the algorithm follows from the following proposition.
+
+\begin{proposition}
+If $x \in \{0, \cdots, n-1\}$ is in the input array $a$, then $a[x] = x$ after the first step of Algorithm~\ref{alg:permutation-missing-number} completes.
+\label{propos:missing-number-correctness}
+\end{proposition}
+\begin{proof}
+We note that the three properties of cycle sort stated in Proposition~\ref{propos:cycle-sort-property} still holds in the procedure of the first step of Algorithm~\ref{alg:permutation-missing-number}.
+
+Suppose that $a[w] = x$ in the input. If $w = x$, then we are done due to Proposition~\ref{propos:cycle-sort-property}\textbf{(c)}.
+So we consider the case where $w \ne x$.
+At the start of iteration $w$ of the outer for-loop, if $a[w] = x$ still holds, we will put $x$ to $a[x]$ during that iteration where it stays afterwards. 
+If $a[w] \ne x$, some previous iteration, say iteration $z$, must have swapped $w$ into $a[w]$ and $x$ into $a[z]$. Then either $z = x$ and we are done, or $x$ is put to $a[x]$ the next swap during iteration $z$ and we are also done.
+\end{proof}
+
+
+\subsubsection{Find the duplicate number}
+\label{subsubsec:permutation-find-duplicate-number}
+
+% \begin{problem}[\href{https://leetcode.com/problems/find-the-duplicate-number/description/}{Find the Duplicate Number}]
+% Given an array of $n+1$ integers, where each integer is from the set $\{1, 2, \cdots, n\}$.
+% There is only one number that occurs more than once in the array. Find that number.
+% \end{problem}
+
+We revisit Problem~\ref{prob:find-the-duplicate-number}.
+Even though there is only one duplicate number, it can appear multiple times in the input array.
+So the input array is more different from a permutation array than that of Problem~\ref{prob:missing-number}.
+We thus treat this problem as a general cycle detection problem $(S, f, 0)$, where $S = \{0, 1, \cdots, n\}$ and $f$ is defined by the input array: $f(i) = a_i$.
+We also have to relax the constraint of this problem a bit by allowing modifying the input array.
+
+Let's examine the graphical representation of $f: S \to S$. Simple cycles are allowed like in the case of permutation.
+In contrast to a general map, only one vertex can have multiple incoming edges.
+Because elements of $a$ cannot take value 0, the vertex corresponding to 0 has no incoming edge.
+Starting from that vertex, a cycle is formed eventually and the entry point of the cycle is the duplicate because two edges come to it.
+More simple paths can incident on this vertex.
+So, the general graphical representation of $f$ is like the one shown in Figure~\ref{fig:duplicate-number}.
+\begin{figure}[tb]
+\centering
+\begin{tikzpicture}
+    [vertex/.style={circle, draw=blue!50, fill=blue!20, thick,
+                    inner sep=0pt, minimum size=5mm},
+     nonfillvertex/.style={circle, inner sep=0pt,
+                           minimum size=5mm},
+     >=Stealth
+    ]
+
+    \node at (90:1.25cm) [vertex]  (r1) {};
+    \node at (162:1.25cm) [vertex]  (r2) {};
+    \node at (234:1.25cm) [vertex]  (r3) {};
+    \node at (306:1.25cm) [vertex]  (r4) {};
+    \node at (18:1.25cm) [vertex]  (r5) {};
+    \draw [->] (r1) to (r2);
+    \draw [->] (r2) to (r3);
+    \draw [->] (r3) to (r4);
+    \draw [->] (r4) to (r5);
+    \draw [->] (r5) to (r1);
+    
+    \node at (5, 0) [vertex] (s1) {};
+    \node at ($(s1)+(1.5, 0)$) [vertex] (s2) {};
+    \node at ($(s1)+(1.5, -1.5)$) [vertex] (s3) {};
+    \node at ($(s1)+(0, -1.5)$) [vertex] (s4) {};
+    \draw [->] (s1) to (s2);
+    \draw [->] (s2) to (s3);
+    \draw [->] (s3) to (s4);
+    \draw [->] (s4) to (s1);
+    
+    \node at ($(s1)+(180:1.5cm)$) [vertex] (t1) {};
+    \node at ($(s1)+(120:1.5cm)$) [vertex] (t2) {};
+    \node at ($(s1)+(60:1.5cm)$) [vertex] (t3) {};
+    \draw [->] (t1) to (s1);
+    \draw [->] (t2) to (s1);
+    \draw [->] (t3) to (s1);
+    
+    % draw the bounding box
+    \draw ([shift={(-5pt, -5pt)}]current bounding box.south west) rectangle
+          ([shift={(+5pt, +5pt)}] current bounding box.north east);
+\end{tikzpicture}
+\caption{Graphical representation of the map in the \href{https://leetcode.com/problems/find-the-duplicate-number/description/}{Find the Duplicate Number} problem.}
+\label{fig:duplicate-number}
+\end{figure}
+
+From the graphical representation, it's easy to develop a solution to this problem based on cycle sort.
+One such solution is given in Algorithm~\ref{alg:permutation-duplicate-number}.
+There is no need for an outer for-loop because we only deal with one component and we start from a vertex (0) in that component.
+Unlike the cycle detection algorithms, Algorithm~\ref{alg:permutation-duplicate-number} works by popping vertices out of the path one at a time.
+It terminates when the vertex corresponding to the duplicate number is encountered the second time.
+It always terminates.
+\begin{algorithm}[tb]
+    \SetKwInOut{Input}{input} \SetKwInOut{Output}{output}
+    \SetKw{And}{and}
+    \DontPrintSemicolon
+    
+    \Input{Array $a[0\cdots n]$ of integers from the set $\{1, \cdots, n\}$ with only one duplicate number}
+    \Output{The only duplicate number in $a$}
+    \BlankLine
+    
+    $i \leftarrow 0$\;
+    \While{$i \ne a_i$}{
+        $j \leftarrow a_i$\;
+        \lIf{$j = a_j$}{\Return j}
+        Swap $a[i]$ and $a[j]$\;
+    }
+    
+    \caption{Permutation method to the \href{https://leetcode.com/problems/find-the-duplicate-number/description/}{Find the Duplicate Number} problem.}
+    \label{alg:permutation-duplicate-number}
+\end{algorithm}
+
+
+\subsubsection{Missing numbers}
+
+\begin{problem}[\href{https://leetcode.com/problems/find-all-numbers-disappeared-in-an-array/description/}{Find All Numbers Disappeared in an Array}]
+Given an array $a$ of $n$ integers where each element is from the set $\{1, \cdots, n\}$, find all integers in the set that do not appear in $a$.
+\end{problem}
+
+We work with 1-indexed array for this problem.
+Let $S = \{1, \cdots, n\}$. The map $f: S \to S$ defined by $a$ is the most general one represented in Figure~\ref{fig:finite-set-general-map}.
+Algorithm~\ref{alg:permutation-all-missing-numbers} solves this problem using the permutation technique.
+It is somewhat a combination of Algorithms~\ref{alg:permutation-missing-number} and \ref{alg:permutation-duplicate-number}.
+Its correctness also follows from Proposition~\ref{propos:missing-number-correctness}, although it needs to be reworded for the specifics of this problem.
+\begin{proposition}
+If $x \in \{1, \cdots, n\}$ is in the input array $a$, then $a[x] = x$ after the first step of Algorithm~\ref{alg:permutation-all-missing-numbers} completes.
+\end{proposition}
+\begin{proof}
+The proof of Proposition~\ref{propos:missing-number-correctness} carries over.
+\end{proof}
+\begin{algorithm}[tb]
+    \SetKwInOut{Input}{input} \SetKwInOut{Output}{output}
+    \SetKw{And}{and}
+    \SetKw{Break}{break}
+    \SetKwData{Missing}{missing}
+    \DontPrintSemicolon
+    
+    \Input{Array $a[1\cdots n]$ containing numbers from the set $\{1, \cdots, n\}$}
+    \Output{All numbers from the set that are missing in $a$}
+    \BlankLine
+    
+    \tcp{First step, cycle sort}
+    \For{$i \leftarrow 1$ \KwTo $n$}{
+        \While{$i \ne a_i$}{
+            $j \leftarrow a_i$\;
+            \lIf{$j = a_j$}{\Break}
+            Swap $a[i]$ and $a[j]$\;
+        }
+    }
+    \tcp{Second step, find all missing numbers}
+    Let \Missing be an empty list\;
+    \For{$i \leftarrow 1$ \KwTo $n$}{
+        \lIf{$a_i \ne i$}{Append $i$ to \Missing}
+    }
+    \Return \Missing\;
+    
+    \caption{Permutation method to the \href{https://leetcode.com/problems/find-all-numbers-disappeared-in-an-array/description/}{All Missing Numbers} problem.}
+    \label{alg:permutation-all-missing-numbers}
+\end{algorithm}
+
+
+\subsubsection{First missing positive}
+
+\begin{problem}[\href{https://leetcode.com/problems/first-missing-positive/description/}{First Missing Positive}]
+For a given array of integers, find the smallest positive integer that is not in the array.
+\end{problem}
+
+This problem is quite difficult to solve in $O(n)$ time and $O(1)$ space. We give one such solution below.
+
+We work with 1-indexed array for this problem.
+Algorithm~\ref{alg:permutation-first-missing-positive} gives a permutation solution to this problem.
+The basic idea is still: run a cycle sort-like procedure on the input array so that if $x \in \{1, \cdots, n\}$ is in the input array, it is put to $a[x]$ when the procedure finishes.
+
+\begin{algorithm}[tb]
+    \SetKwInOut{Input}{input} \SetKwInOut{Output}{output}
+    \SetKw{And}{and}
+    \SetKw{Break}{break}
+    \DontPrintSemicolon
+    
+    \Input{Array $a[1\cdots n]$ of integers}
+    \Output{The first missing positive number in $a$}
+    \BlankLine
+    
+    \For{$i \leftarrow 1$ \KwTo $n$}{
+        \While{$i \ne a_i$}{
+            $j \leftarrow a_i$\;
+            \lIf{$1 \le j \le n$ \And $j \ne a_j$}{Swap $a[i]$ and $a[j]$}
+            \lElse {\Break}
+        }
+    }
+    \For{$i \leftarrow 1$ \KwTo $n$}{
+        \lIf{$i \ne a_i$}{\Return i}
+    }
+    \Return $n+1$\;
+    
+    \caption{Permutation method to the \href{https://leetcode.com/problems/first-missing-positive/description/}{First Missing Positive} problem.}
+    \label{alg:permutation-first-missing-positive}
+\end{algorithm}
+
+\subsubsection{Final words}
+
+It is observed that the pseudocode for the permutation technique used to solve the problems in this section are very similar to each other, and also similar to cycle sort.
+The problems feature a map $f: S \to S$ given as an array.
+The permutation technique repeatedly swaps elements of the input array, each swap changing the map from $f'$ to $f''$.
+$f''$ is closer to the identity map than $f'$ is in the sense that $|\{x \in S | f''(x) = x\}| > |\{x \in S | f'(x) = x\}|$.
+In the end, $f$ is brought to a state as close to the identity map as possible.
+
+In an array problem, if the majority of its elements are from the set $\{0, \cdots, n-1\}$ or $\{1, \cdots, n\}$, we should think about the permutation technique.
+If the problem further constrains that only constant extra space is allowed, that's a strong hint on applying the permutation technique.
+The space constraint can make the problem much more difficult.
+Even if the permutation technique isn't the only constant space solution, coming up with any such solution can be challenging.
+

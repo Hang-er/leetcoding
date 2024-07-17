@@ -579,3 +579,154 @@ Algorithm~\ref{alg:single-number-3} gives the implementation.
     \caption{Solution to the Single Number 3 problem.}
     \label{alg:single-number-3}
 \end{algorithm}
+
+
+
+\subsection{Minimum number of $k$ consecutive bit flips}
+
+\begin{problem}[\href{https://leetcode.com/problems/minimum-number-of-k-consecutive-bit-flips/}{Minimum Number of K Consecutive Bit Flips}]
+Given a binary array $b[0 \cdots n-1]$ and $1 \le k \le n$.
+A $k$-bit flip operation flips all bits in a subarray of $b$ of length $k$.
+Find the minimum number of $k$-bit flip operations needed to make all bits of $b$ equal to $1$. If it is not possible, return $-1$.
+\end{problem}
+
+We apply the $k$-bit flip operation in the following way.
+From left to right, if we see a $0$ at index $i$, we flip the subarray $b[i \cdots i+k-1]$.
+This guarantees that prior to iteration $i$, all bits in the subarray $b[0 \cdots i-1]$ are set.
+The largest index at which we can apply the operation is $n-k$.
+After this procedure completes, we check the bits in $b[n-k+1 \cdots n-1]$ to see if there are unset bits.
+A na\"ive implementation of the this procedure is given in Algorithm~\ref{alg:min-k-bit-flips-naive}.
+\begin{algorithm}[tb]
+    \DontPrintSemicolon
+    
+    \KwIn{Binary array $b[0 \cdots n-1]$ and integer $1 \le k \le n$}
+    \KwOut{Minimum number of $k$-bit flip operations to set all bits in $b$}
+    $c \leftarrow 0$\tcp*{count operations}
+    \For{$i \leftarrow 0$ \KwTo $n-k$}{
+        \If{$b_i = 0$}{
+            Flip $b[i \cdots i+k-1]$\;\label{algln:min-k-bit-flips-naive-do-flip}
+            $c \leftarrow c+1$\;
+        }
+    }
+    \For{$i \leftarrow n-k+1$ \KwTo $n-1$}{
+        \lIf{$b_i = 0$}{\Return $-1$}
+    }
+    \Return $c$\;
+    
+    \caption{Na\"ive algorithm for the \href{https://leetcode.com/problems/minimum-number-of-k-consecutive-bit-flips/}{Minimum Number of K Consecutive Bit Flips} problem.}
+    \label{alg:min-k-bit-flips-naive}
+\end{algorithm}
+
+Two questions naturally arise regarding the correctness of Algorithm~\ref{alg:min-k-bit-flips-naive}. 
+If we have set all bits of $b$ through this procedure, how do we know that we have used the minimum number of operations? 
+If we can't set all bits of $b$ by this procedure, can we be certain that the task is impossible (thus $-1$ should be returned)?
+
+We view the array $b$ as a binary number $\beta$ (We only need to know that $\beta$ is a concatenation of $n$ bits, but it is convenient to say it's a number.). 
+$\beta$ has $n$ bits, counting from left to right as bits $0$ through $n-1$.
+Applying the operation to $b[i \cdots i+k-1]$ is equivalent to the following bitwise xor operation: $\beta \leftarrow \beta \oplus x_i$, where $x_i$ is an $n$-bit binary number with bits $i$ through $i+k-1$ set and all other bits unset.
+There are in total $n-k+1$ distinct $k$-bit flip operations, corresponding to the numbers $x_0$ through $x_{n-k}$.
+With this correspondence, we can refer to the operation that flips bits $i$ through $i+k-1$ simply as operation $x_i$ without confusion.
+
+With this interpretation and using properties of xor, we obtain important insight.
+Firstly, it only makes sense to apply each operation in $x_0$ through $x_{n-k}$ only once. Applying any operation twice has no effect and applying it a third time is the same as only applying it once.
+Secondly, a set of operations can be applied in any order and the result is the same.
+As a result, we only consider operations that correspond to a subsequence of $\langle x_0, \cdots, x_{n-k} \rangle$.
+
+\begin{proposition}
+    If it's possible to set all bits of $b$ via $k$-bit flip operations, there is a unique subsequence of $\langle x_0, \cdots, x_{n-k} \rangle$ whose corresponding operations set all bits of $b$.
+    \label{propos:min-k-bit-flips-unique}
+\end{proposition}
+\begin{proof}
+Suppose two subsequences $\langle x_{j_1}, \cdots, x_{j_p} \rangle$ and $\langle x_{j'_1}, \cdots, x_{j'_q} \rangle$ can both set all bits of $b$.
+We have
+\begin{equation*}
+    \beta \oplus x_{j_1} \oplus \cdots \oplus x_{j_p}
+    = \underbrace{1 \cdots 1}_{n}
+    = \beta \oplus x_{j'_1} \oplus \cdots \oplus x_{j'_q}.
+\end{equation*}
+And thus
+\begin{equation}
+    x_{j_1} \oplus \cdots \oplus x_{j_p} \oplus x_{j'_1} \oplus \cdots \oplus x_{j'_q} = 0.
+    \label{eq:min-k-bit-flips-proof-unique}
+\end{equation}
+If $j_1 < j'_1$, then bit $j_1$ is only set in one term in the left hand side of Equation~(\ref{eq:min-k-bit-flips-proof-unique}) and the result can't possibly be 0. Similarly, $j_1 > j'_1$ can be ruled out.
+Thus $j_1 = j'_1$ must hold and the two terms $x_{j_1}$ and $x_{j'_1}$ cancel in Equation~(\ref{eq:min-k-bit-flips-proof-unique}).
+By induction, we cancel pairs of terms and the two subsequences must be equal.
+\end{proof}
+
+\begin{corollary}
+    If Algorithm~\ref{alg:min-k-bit-flips-naive} successfully sets all bits of $b$, it has used the minimum number of operations.
+\end{corollary}
+\begin{proof}
+This is because the operations Algorithm~\ref{alg:min-k-bit-flips-naive} uses correspond to a subsequence of $\langle x_0, \cdots, x_{n-k} \rangle$.
+\end{proof}
+
+The next proposition completes the argument about the correctness of Algorithm~\ref{alg:min-k-bit-flips-naive}.
+\begin{proposition}
+    If it's possible to set all bits of $b$ via $k$-bit flip operations, Algorithm~\ref{alg:min-k-bit-flips-naive} finds the operations.
+\end{proposition}
+\begin{proof}
+Suppose the operations corresponding to the subsequence $\langle x_{j_1}, \cdots, x_{j_p}\rangle$ set all bits of $b$, that is,
+\begin{equation*}
+    \beta \oplus x_{j_1} \oplus \cdots \oplus x_{j_p} = \underbrace{1 \cdots 1}_{n}.
+\end{equation*}
+This implies that the first unset bit of $\beta$ is bit $j_1$.
+So in Algorithm~\ref{alg:min-k-bit-flips-naive}, the first $k$-bit flip operation (Line~\ref{algln:min-k-bit-flips-naive-do-flip}) is applied in iteration $j_1$. Denote the result, $\beta \oplus x_{j_1}$, by $\beta_1$.
+The above equation reduces to 
+\begin{equation*}
+    \beta_1 \oplus x_{j_2} \oplus \cdots \oplus x_{j_p} = \underbrace{1 \cdots 1}_{n},
+\end{equation*}
+and by the same argument, we know that the next operation to be applied by the procedure is $x_{j_2}$.
+This process continues until all operations in the subsequence are applied.
+\end{proof}
+
+A $k$-bit flip operation takes $\Theta(k)$ time. 
+Algorithm~\ref{alg:min-k-bit-flips-naive} thus runs in $\Theta(k(n-k))$ time.
+In the worst case, the running time is $\Theta(n^2)$ when $k = \frac{n}{2}$.
+
+Since the problem is only asking for the number of operations, it is not necessary that the operations are actually applied. They are expensive anyway.
+To implement the procedure more efficiently, we don't flip bits, but use some bookkeeping to track the state of each bit as if the $k$-bit flip operations were applied.
+
+We still traverse the array $b$ from left to right.
+Prior to iteration $i$, bit $i$ could possibly have been flipped during iteration $j$ if $\max(0, i+1-k) \le j \le i-1$.
+If prior to iteration $i$, we know how many times bit $i$ has been flipped (were the operations actually applied) and hence its value, we can decide whether or not to apply the $k$-bit flip operation during that iteration.
+
+One such implementation is given in Algorithm~\ref{alg:min-k-bit-flips}.
+It is observed that the queue $q$ is monotonically increasing.
+Prior to the \textsf{if}-tests on Lines~\ref{algln:min-k-bit-flips-if-1} and \ref{algln:min-k-bit-flips-if-2}, $q$ contains up to $k-1$ elements in the range $[i+1, i+k-1]$. Each element corresponds to a $k$-bit flip operation applied in a previous iteration $j$, where $j$ is in the range $[i+1-k, i-1]$, and each such operation flips bit $i$.
+Thus we know bit $i$ has been flipped $q$.\textsf{size} times and use that information in the \textsf{if}-tests to decide whether the $k$-bit flip operation should be applied during iteration $i$.
+\begin{algorithm}[tb]
+    \SetKwFunction{FnFront}{front}
+    \SetKwFunction{FnEnqueue}{enqueue}
+    \SetKwFunction{FnDequeue}{dequeue}
+    \SetKw{And}{and}
+    \SetKwData{Size}{size}
+    \DontPrintSemicolon
+    
+    \KwIn{Binary array $b[0 \cdots n-1]$ and integer $1 \le k \le n$}
+    \KwOut{Minimum number of $k$-bit flip operations to set all bits in $b$}
+    
+    $c \leftarrow 0$\tcp*{count operations}
+    Let $q$ be an empty queue\;
+    \For{$i \leftarrow 0$ \KwTo $n-k$}{
+        \lIf{$q$ is not empty \And $i = q$.\FnFront{}}{\label{algln:min-k-bit-flips-if-1}
+            $q$.\FnDequeue{}
+        }
+        \If{$b_i + q.\Size \equiv 0 \pmod{2}$}{
+            $q$.\FnEnqueue{$i+k$}\;
+            $c \leftarrow c+1$\;
+        }
+    }
+    \For{$i \leftarrow n-k+1$ \KwTo $n-1$}{
+        \lIf{$q$ is not empty \And $i = q$.\FnFront{}}{\label{algln:min-k-bit-flips-if-2}
+            $q$.\FnDequeue{}
+        }
+        \lIf{$b_i + q.\Size \equiv 0 \pmod{2}$}{\Return $-1$}
+    }
+    \Return $c$\;
+    
+    \caption{Algorithm for the \href{https://leetcode.com/problems/minimum-number-of-k-consecutive-bit-flips/}{Minimum Number of K Consecutive Bit Flips} problem.}
+    \label{alg:min-k-bit-flips}
+\end{algorithm}
+
+Algorithm~\ref{alg:min-k-bit-flips} runs in $\Theta(n)$ time and uses $\Theta(k)$ extra space.

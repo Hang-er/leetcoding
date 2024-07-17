@@ -11,9 +11,10 @@
 \usepackage{tikz}
 \usetikzlibrary{shapes,snakes}
 % \usetikzlibrary{arrows}
-\usetikzlibrary{arrows.meta}
+\usetikzlibrary{arrows.meta, graphs}
 \usetikzlibrary{positioning}
 \usetikzlibrary{decorations.pathmorphing}
+\usetikzlibrary{calc}
 
 \newtheorem{theorem}{Theorem}[chapter]
 \newtheorem{definition}[theorem]{Definition}
@@ -37,9 +38,10 @@
 
 \listofalgorithms
 
+\listoffigures
+
 \include{intro}
-\include{cycle_detection}
-\include{permutation}
+\include{cycle_detection_permutation}
 \include{bitops}
 \include{monotomic_stack}
 \include{sliding_window}

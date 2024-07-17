@@ -6,6 +6,78 @@ The algorithms used for the concepts are elementary though and in many cases, si
 We also give solutions to variants of classic problems in graph theory, such as shortest paths problem.
 The solutions are usually variants of classic algorithms for these problems.
 
+
+
+\section{Minimum spanning trees}
+\label{sec:mst}
+
+\begin{problem}[\href{https://leetcode.com/problems/remove-max-number-of-edges-to-keep-graph-fully-traversable/description/}{Remove Max Number of Edges to Keep Graph Fully Traversable}]
+Alice and Bob are exploring an undirected graph with $n$ vertices. There are three types of edges: Type 1 can only be traversed by Alice, Type 2 can only be traversed by Bob, and Type 3 can be traversed by both Alice and Bob.
+The graph is given by a list of its edges.
+Find the maximum number of edges you can remove so that after removing the edges, the graph can still be fully traversed by both Alice and Bob. The graph is fully traversed by Alice and Bob if starting from any node, they can reach all other nodes.
+If it's not possible for either Alice or Bob to traverse the graph, return $-1$.
+\end{problem}
+
+We work on Alice and Bob separately. For Alice, we build the graph $G_a$ whose vertex set is $V = \{1, \cdots, n\}$ and whose edge set $G_a.E$ contains all Type-1 and Type-3 edges.
+We want to remove as many edges as possible from $G_a.E$ such that $G_a$ is still connected.
+If we give each edge in $G_a.E$ a weight of $1$, it is an MST problem.
+
+Edges of type 3 can be used by both Alice and Bob so they are more economical. Thus we want to use as many Type-3 edges as possible.
+We start from no edge, in the first pass, we add as many edges of Type 3 as possible to get a forest.
+Then we work on Alice and Bob independently. For Alice, we add edges of Type 1 to grow the forest (but do not form cycles).
+
+Algorithm~\ref{alg:mst-max-num-edges-removed} details the solution.
+It is a variant of Kruskal's algorithm for the MST problem.
+To get a refresher on the union-find (disjoint-set) data structure, refer to Cormen~\cite{cormen2022introduction} and Sedgewick~\cite{sedgewick2011algorithms}.
+
+\begin{algorithm}[tb]
+    \SetKwFunction{FnUnion}{union}
+    \SetKwFunction{FnFind}{find}
+    \SetKwFunction{FnCount}{count}
+    \SetKwData{Use}{use}
+    \SetKw{Or}{or}
+    
+    \DontPrintSemicolon
+    
+    \KwIn{Graph with $V = \{1, \cdots, n\}$ and whose edge set $E$ is given}
+    \KwOut{Maximum number of edges that can be removed while still meeting certain criterion}
+    Let $x$ be a new union-find\;
+    $\Use \leftarrow 0$\tcp*{number of edges used}
+    \ForEach{$e=(u, v) \in E$}{
+        \If{$e$ is of Type 3}{
+            \If{$x.\FnFind{u} \ne x.\FnFind{v}$}{
+                $x.\FnUnion{$u$, $v$}$\;
+                $\Use \leftarrow \Use + 1$\;
+            }
+        }
+    }
+    
+    $y \leftarrow x$\tcp*{copy, from now on, $x$ for Alice and $y$ for Bob}
+    
+    \ForEach{$e=(u, v) \in E$}{
+        \If{$e$ is of Type 1}{
+            \If{$x.\FnFind{u} \ne x.\FnFind{v}$}{
+                $x.\FnUnion{$u$, $v$}$\;
+                $\Use \leftarrow \Use + 1$\;
+            }
+        }
+        \ElseIf{$e$ is of Type 2}{
+            \If{$y.\FnFind{u} \ne y.\FnFind{v}$}{
+                $y.\FnUnion{$u$, $v$}$\;
+                $\Use \leftarrow \Use + 1$\;
+            }
+        }
+    }
+    
+    \lIf{$x.\FnCount{} > 1$ \Or $y.\FnCount{} > 1$}{\Return $-1$}
+    \Return $|E| - \Use$
+    
+    \caption{Solution to the \href{https://leetcode.com/problems/remove-max-number-of-edges-to-keep-graph-fully-traversable/description/}{Remove Max Number of Edges to Keep Graph Fully Traversable} problem based on Kruskal's MST algorithm.}
+    \label{alg:mst-max-num-edges-removed}
+\end{algorithm}
+
+
+
 \section{Eulerian cycle}
 \label{sec:eulerian-cycle}
 
