@@ -2,89 +2,502 @@
 \label{ch:tree}
 
 Trees are graphs with certain properties.
+Thus all geeneral graph algorithms---DFS, BFS, to name a few---can be applied to trees.
+Trees are usually given in their rooted representation. To apply graph algorithms on a rooted tree, it is generally necessary to convert it into an adjacency lists representation.
+
 This chapter mostly deals with rooted binary trees.
 They are nice recursive data structures---every node in a rooted binary tree is the root of a binary tree.
 As a result, there are standard recursive tree traversal methods.
 Most problems involving root binary trees are solved using recursive tree traversal.
 
-\section{Morris traversal}
-\label{sec:tree-morris-traversal}
-
-
-
-
 \section{Binary tree traversal}
+\label{sec:binary-tree-traversal}
 
-\begin{problem}[Amount of Time for Binary Tree to Be Infected]
+Most binary tree problems can be solved with binary tree traversal.
+Moreover, most such problems can be solved with a single traversal.
+A problem typically asks us to compute some quantity $Q$ about a binary tree $T$.
+We ask ourselves the question: What quantities do we need from the left and right subtrees in order to compute $Q$ on $T$?
+Once we identified the quantities---denoted by $P$ ($P$ can be a tuple)---we need from the subtrees, they become the return value of our recursive tree traversal function.
+This general tree traversal is illustrated in Algorithm~\ref{alg:binary-tree-traversal-general}, where the recursive tree traversal function is simply named \textsf{traverse}.
+Note that we need to compose the return value from the return values of the subtrees.
+
+\begin{algorithm}[tb]
+  \SetKwProg{Fn}{Function}{}{end}
+  \SetKwFunction{FnTraverse}{traverse}
+  \SetKwData{Null}{null}
+  \SetKwData{Left}{left}\SetKwData{Right}{right}
+  \SetKwData{Root}{root}
+  \SetKwData{Args}{args}
+  
+  \DontPrintSemicolon
+  
+  \Fn(\tcp*[f]{Initial call: \FnTraverse{$T.$\Root, \Args}}){\FnTraverse{$t$, \Args}}{
+    \lIf{$t = \Null$}{\Return some sentinel}
+    
+    $P_l \leftarrow \FnTraverse{t.\Left, \Args}$\;
+    $P_r \leftarrow \FnTraverse{t.\Right, \Args}$\;
+    Update some external states if necessary\;\label{alg:binary-tree-traversal-general-update-ext}
+    Compose return value $P$ from $P_l$ and $P_r$\;
+    \Return $P$\;
+  }
+  
+  \caption{Traversing binary tree $T$.}
+  \label{alg:binary-tree-traversal-general}
+\end{algorithm}
+
+The key is identifying the return value, whose meaning needs to be clearly communicated.
+The return value $P$ is chosen in such a way that 
+\begin{enumerate}
+  \item $P$ helps compute $Q$, and
+  \item $P$ is composable: $P$ for a tree can be computed from $P_l$ and $P_r$ of its subtrees.
+\end{enumerate}
+Note that on Line~\ref{alg:binary-tree-traversal-general-update-ext} of Algorithm~\ref{alg:binary-tree-traversal-general}, we update some external states.
+These can be global variables, member variables of a class, or something that the calling routine made available to the \textsf{traverse} function.
+
+The \textsf{traverse} function in Algorithm~\ref{alg:binary-tree-traversal-general} terminates at \textsf{null}.
+It is also common that we choose leaves as the base case.
+
+Now let's look at a few concrete examples.
+
+Consider a rooted binary tree with its root node at the top and all parent-child edges go downward, the \href{https://en.wikipedia.org/wiki/Lowest_common_ancestor}{lowest common ancestor} (LCA) of two nodes $v$ and $w$ in the tree is the lowest node that has both $v$ and $w$ as descendants, where we define each node to be a descendant of itself.
+
+Algorithm~\ref{alg:binary-tree-lca} finds the lowest common ancestor of two nodes in a binary tree with a single traversal.
+At each node $t$, we test if it is the LCA of $v$ and $w$ by checking whether one of the following two conditions are satisfied:
+\begin{enumerate}
+  \item The subtree rooted at $t.$\textsf{left} contains one of $v$ and $w$ and the subtree rooted at $t.$\textsf{right} contains the other, or
+  \item $t$ is equal to one of $v$ and $w$ and the other is also in the subtree rooted at $t$.
+\end{enumerate}
+The two conditions are mutually exclusive.
+In fact, the LCA is the only node that satisfies either condition.
+To check these conditions, we need to know how many occurrences of $v$ and $w$ are in the subtrees rooted at $t.$\textsf{left} and $t.$\textsf{right}.
+So, we return this value in the traversal function.
+
+\begin{algorithm}[tb]
+  \SetKwProg{Fn}{Function}{}{end}
+  \SetKwFunction{FnTraverse}{traverse}
+  \SetKwData{Null}{null}
+  \SetKwData{Left}{left}
+  \SetKwData{Right}{right}
+  \SetKwData{Root}{root}
+  \SetKw{KwOr}{or}\SetKw{KwAnd}{and}
+  
+  \DontPrintSemicolon
+  
+  \KwIn{Binary tree $T$ and nodes $v \ne w$}
+  \KwOut{Lowest common ancestor of $v$ and $w$ in $T$}
+  
+  \tcp{Return the number of occurrences of $u$ and $w$ in the subtree rooted at $t$.}
+  \Fn(\tcp*[f]{Initial call: \FnTraverse{$T.\Root$, $v$, $w$}}){\FnTraverse{$t$, $v$, $w$}}{
+    \lIf{$t = \Null$}{\Return 0}
+    $l \leftarrow \FnTraverse{$t.\Left$, $v$, $w$}$\;
+    $r \leftarrow \FnTraverse{$t.\Right$, $v$, $w$}$\;
+    \lIf{$l = 1$ \KwAnd $r = 1$}{$t$ is the LCA}
+    \If{$t = v$ \KwOr $t = w$}{
+      \lIf{$l = 1$ \KwOr $r = 1$}{$t$ is the LCA}
+      \Return $l+r+1$\;
+    }
+    \Return $l+r$\;
+  }
+  
+  \caption{Finding the lowest common ancestor of two nodes in a binary tree.}
+  \label{alg:binary-tree-lca}
+\end{algorithm}
+
+The above idea can be implemented in a slightly different way as shown in Algorithm~\ref{alg:binary-tree-lca-2}, where the boolean return value means whether at least one of $v$ and $w$ is in the subtree rooted at $t$.
+Using the return values from the left and right subtrees (and information about the current node), we can tell whether the current node is the LCA.
+And this return value is composable.
+\begin{algorithm}[tb]
+  \SetKwProg{Fn}{Function}{}{end}
+  \SetKwFunction{FnTraverse}{traverse}
+  \SetKwData{Null}{null}
+  \SetKwData{Left}{left}
+  \SetKwData{Right}{right}
+  \SetKwData{Root}{root}
+  \SetKwData{True}{true}\SetKwData{False}{false}
+  \SetKw{KwOr}{or}\SetKw{KwAnd}{and}
+  
+  \DontPrintSemicolon
+  
+  \KwIn{Binary tree $T$ and nodes $v \ne w$}
+  \KwOut{Lowest common ancestor of $v$ and $w$ in $T$}
+  
+  \tcp{Return true if at least one of $u$ and $w$ is in the subtree rooted at $t$, false otherwise.}
+  \Fn(\tcp*[f]{Initial call: \FnTraverse{$T.\Root$, $v$, $w$}}){\FnTraverse{$t$, $v$, $w$}}{
+    \lIf{$t = \Null$}{\Return \False}
+    $c \leftarrow 0$\;
+    \lIf{$t = v$ \KwOr $t = w$}{$c \leftarrow c+1$}
+    \lIf{\FnTraverse{$t.\Left$, $v$, $w$}}{$c \leftarrow c+1$}
+    \lIf{\FnTraverse{$t.\Right$, $v$, $w$}}{$c \leftarrow c+1$} 
+    \lIf{$c = 2$}{$t$ is the LCA}
+    \Return $c > 0$\;
+  }
+  
+  \caption{Finding the lowest common ancestor of two nodes in a binary tree.}
+  \label{alg:binary-tree-lca-2}
+\end{algorithm}
+
+Note that Algorithms~\ref{alg:binary-tree-lca} and \ref{alg:binary-tree-lca-2} both update a global variable\footnote{Can also be some external variable made available to the \textsf{traverse} function by the calling routine, or a member variable of a class.} that stores the LCA.
+That global variable will only be set once.
+
+\begin{problem}[Lowest Common Ancestor]
+  Leetcode has a few variants of the lowest common ancestor problem:
+  \href{https://leetcode.com/problems/lowest-common-ancestor-of-a-binary-tree/description/}{Lowest Common Ancestor of a Binary Tree},
+  \href{https://leetcode.com/problems/lowest-common-ancestor-of-a-binary-tree-ii/description/}{Lowest Common Ancestor of a Binary Tree 2}, and 
+  \href{https://leetcode.com/problems/lowest-common-ancestor-of-a-binary-tree-iv/description/}{Common Ancestor of a Binary Tree 4}.
+  
+  Moreover, it is a subroutine used in many other binary tree problems, for example, \href{https://leetcode.com/problems/step-by-step-directions-from-a-binary-tree-node-to-another/}{Step-by-Step Directions from a Binary Tree Node to Another}.
+\end{problem}
+
+The \href{https://leetcode.com/problems/lowest-common-ancestor-of-a-binary-tree-iv/description/}{Common Ancestor of a Binary Tree 4} problem asks for the lowest common ancestor of an arbitrary set of nodes in the tree.
+It can be solved by repeatedly calling the subroutine that finds the LCA of two nodes.
+Of course, a divide and conquer approach is more efficient: we divide the set into two subsets of equal size and find the LCAs of both subsets.
+Then the LCA of the two LCAs is the LCA of the entire set.
+In the divide and conquer approach, if the input set has size $m$, we call the subroutine (Algorithm~\ref{alg:binary-tree-lca} or \ref{alg:binary-tree-lca-2}) $\Theta(\log m)$ times.
+This can be improved.
+In fact, Algorithms~\ref{alg:binary-tree-lca} and \ref{alg:binary-tree-lca-2} can be modified to solve the problem of finding the LCA of an arbitrary set of nodes, using just one traversal.
+The readers are encouraged to implement the single-traversal solution.
+
+\begin{problem}[\href{https://leetcode.com/problems/lowest-common-ancestor-of-deepest-leaves/description/}{Lowest Common Ancestor of Deepest Leaves}]
+  Given a binary tree, find the lowest common ancestor of its deepest leaves.
+  \label{prob:binary-tree-lca-deepest-leaves}
+\end{problem}
+
+We already have the tree-traversal tools that can be used to solve this problem: Finding the height of tree, finding the depth of each node in a tree, and finding the lowest common ancestor of an arbitrary set of nodes.
+Here, we take the challenge of solving this problem in one traversal.
+
+Remember the key? What we want to return from the recursive \textsf{traverse} function.
+If we know the lowest common ancestor of the deepest leaves in the left subtree and that of the right subtree, can we find the answer to this problem?
+It turns out that we still need some other piece of information: the height of the subtrees.
+If the height of the left subtree is larger than the height of the right subtree, we take the lowest common ancestor of deepest leaves in the left subtree, and vice versa.
+If the heights of the two subtrees are equal, then the root node is the lowest common ancestor of all deepest leaves.
+So, we decide to return a two-tuple: the height of the tree and the lowest common ancestor of all deepest leaves of the tree.
+Details are shown in Algorithm~\ref{alg:binary-tree-lca-deepest-leaves}.
+\begin{algorithm}[tb]
+  \SetKwProg{Fn}{Function}{}{end}
+  \SetKwFunction{FnTraverse}{traverse}
+  \SetKwData{Null}{null}
+  \SetKwData{Left}{left}\SetKwData{Right}{right}
+  \SetKwData{Root}{root}
+  \SetKwData{Args}{args}
+  
+  \DontPrintSemicolon
+  
+  \tcp{Return (height of subtree rooted at $t$, lowest common ancestor of all deepest leaves of the subtree rooted at $t$)}
+  \tcp{Initial call: \FnTraverse{$T.$\Root}, $T$ must not be empty}
+  
+  \Fn(){\FnTraverse{$t$}}{
+    \lIf{$t$ is leaf}{\Return $(0, t)$}
+    
+    \If{$t.\Left = \Null$}{
+      $(h_r, a_r) \leftarrow \FnTraverse{t.\Right}$\;
+      \Return $(h_r + 1, a_r)$\;
+    }
+    \ElseIf{$t.\Right = \Null$}{
+      $(h_l, a_l) \leftarrow \FnTraverse{t.\Left}$\;
+      \Return $(h_l + 1, a_l)$\;
+    }
+    \Else{
+      $(h_l, a_l) \leftarrow \FnTraverse{t.\Left}$\;
+      $(h_r, a_r) \leftarrow \FnTraverse{t.\Right}$\;
+      \lIf{$h_l < h_r$}{$a \leftarrow a_r$}
+      \lElseIf{$h_l > h_r$}{$a \leftarrow a_l$}
+      \lElse{$a \leftarrow t$}
+      \Return $(\max(h_l, h_r) + 1, a)$\;
+    }
+  }
+  
+  \caption{Finding the lowest common ancestor of all deepest leaves of a binary tree.}
+  \label{alg:binary-tree-lca-deepest-leaves}
+\end{algorithm}
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%
+%% Alternative approach to the Lowest Common Ancestor of Deepest Leaves problem
+%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%For node $t$, we want the largest depth of any node in the subtree rooted at $t.$\textsf{left} and $t.$\textsf{right}.
+%If the two values for left and right subtrees are equal and are both equal to the height of the tree, then $t$ is a candidate.
+%The highest of all candidates is the desired lowest common ancestor.
+%
+%Algorithm~\ref{alg:binary-tree-lca-deepest-leaves} shows the one-traversal solution to Problem~\ref{prob:binary-tree-lca-deepest-leaves}.
+%It is both preorder and postorder traversal. The height of the tree is found in preorder.
+%It is then used in the postorder traversal to find the LCA.
+%The process consists of two phases. In the first phase, we go down the tree from the root node to leaves. We update the height variable in this phase.
+%In the second phase, we retreat from the leaves to the root node. We test each node for candidacy.
+%Note that Line~\ref{algln:binary-tree-lca-deepest-leaves-update-lca} can be executed multiple times, one for each candidate.
+%But we are guaranteed that the last time it is executed by the desired LCA.
+%
+%\begin{algorithm}[tb]
+%  \SetKwProg{Fn}{Function}{}{end}
+%  \SetKwFunction{FnTraverse}{traverse}
+%  \SetKwData{Null}{null}
+%  \SetKwData{Left}{left}
+%  \SetKwData{Right}{right}
+%  \SetKwData{Root}{root}
+%  \SetKwData{True}{true}\SetKwData{False}{false}
+%  \SetKw{KwOr}{or}\SetKw{KwAnd}{and}
+%  
+%  \DontPrintSemicolon
+%  
+%  \KwIn{Binary tree $T$}
+%  \KwOut{Lowest common ancestor of all deepest leaves of $T$}
+%  $h \leftarrow 0$\tcp*{height of $T$, made available to the subroutine}
+%  \FnTraverse{$T.\Root$, $0$}\;
+%  
+%  \BlankLine
+%  
+%  \tcp{Return the largest depth of any node in the subtree rooted at $t$.}
+%  \tcp{Parameter $d$ is the depth of node $t$.}
+%  \Fn(\tcp*[f]{Initial call: \FnTraverse{$T.\Root$, $0$}}){\FnTraverse{$t$, $d$}}{
+%    $h \leftarrow \max(h, d)$\;
+%    \lIf{$t.\Left = \Null$}{$l \leftarrow d$}
+%    \lElse{$l \leftarrow \FnTraverse{$t.\Left$, $d+1$}$}
+%    \lIf{$t.\Right = \Null$}{$r \leftarrow d$}
+%    \lElse{$r \leftarrow \FnTraverse{$t.\Right$, $d+1$}$} 
+%    \lIf{$l = r = h$}{set $t$ as the LCA} \label{algln:binary-tree-lca-deepest-leaves-update-lca}
+%    \Return $\max(l, r)$\;
+%  }
+%  
+%  \caption{Finding the lowest common ancestor of all deepest leaves of a binary tree.}
+%  \label{alg:binary-tree-lca-deepest-leaves}
+%\end{algorithm}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\begin{problem}[\href{https://leetcode.com/problems/find-distance-in-a-binary-tree/description/}{Find Distance in a Binary Tree}]
+   Given a binary tree $T$ and two nodes $v$ and $w$ of $T$, find the distance between $v$ and $w$.
+\end{problem}
+
+Remember that there is only one path between any two nodes in a tree, so the problem is well defined.
+
+Trees are a special kind of graphs. For this problem, we can run BFS on $T$ when viewed as a graph.
+First, we need to convert the rooted tree representation to an adjacency lists representation. This can be done via a (recursive) tree traversal.
+The conversion can also be done iteratively using a queue, which is a BFS from the root.
+
+The path between $v$ and $w$ goes through their lowest common ancestor.
+So another approach is to find the LCA of $v$ and $w$ first, and then find the distances from the LCA to $v$ and $w$ respectively.
+We only have to work on the subtree rooted at the LCA.
+
+This problem is another illustration of the powerful tree traversal technique.
+So let's take the challenge of solving it using only one traversal.
+The solution is given in Algorithm~\ref{alg:binary-tree-distance}.
+Again, the key to solving this problem is to identify what information we need from the subtrees, and return this information in our recursive \textsf{traverse} function.
+The comments in Algorithm~\ref{alg:binary-tree-distance} explains the meaning of the return value well.
+\begin{algorithm}[p]
+  \SetKwProg{Fn}{Function}{}{end}
+  \SetKwFunction{FnTraverse}{traverse}
+  \SetKwData{Null}{null}
+  \SetKwData{Left}{left}
+  \SetKwData{Right}{right}
+  \SetKwData{Root}{root}
+  \SetKwData{True}{true}\SetKwData{False}{false}
+  \SetKwData{Distance}{dist}
+  \SetKw{KwOr}{or}\SetKw{KwAnd}{and}
+  
+  \DontPrintSemicolon
+  
+  \KwIn{Binary tree $T$ and two nodes $v \ne w$}
+  \KwOut{Distance between $v$ and $w$}
+  $\Distance \leftarrow 0$\tcp*{distance between $v$ and $w$, made available to the subroutine}
+  \FnTraverse{$T.\Root$, $0$, $v$, $w$}\;
+  
+  \BlankLine
+  
+  \tcp{Return $(\text{depth of }v, \text{depth of }w)$ tuple if $v$ and $w$ are in the subtree rooted at $t$. If either or both are missing, set the corresponding entry to $-1$.}
+  \tcp{Parameter $d$ is the depth of node $t$.}
+  \Fn{\FnTraverse{$t$, $d$, $v$, $w$}}{
+    \lIf{$t = \Null$}{\Return $(-1, -1)$}
+    $(l_1, l_2) \leftarrow \FnTraverse{t.\Left, d+1, v, w}$\;
+    $(r_1, r_2) \leftarrow \FnTraverse{t.\Right, d+1, v, w}$\;
+    \tcp{If $t$ is the LCA of $v$ and $w$, set the distance}
+    \lIf{$l_1 \ge 0$ \KwAnd $r_2 \ge 0$}{set \Distance to $(l_1 - d) + (r_2 - d)$}
+    \lIf{$l_2 \ge 0$ \KwAnd $r_1 \ge 0$}{set \Distance to $(l_2 - d) + (r_1 - d)$}
+    \If{$t = v$}{
+        \lIf{$l_2 \ge 0$}{set \Distance to $l_2 - d$}
+        \lIf{$r_2 \ge 0$}{set \Distance to $r_2 - d$}
+    }
+    \If{$t = w$}{
+        \lIf{$l_1 \ge 0$}{set \Distance to $l_1 - d$}
+        \lIf{$r_1 \ge 0$}{set \Distance to $r_1 - d$}
+    }
+    \tcp{Compose return value from this node}
+    $(d_1, d_2) \leftarrow (-1, -1)$\;
+    \lIf{$l_1 \ge 0$}{$d_1 \leftarrow l_1$}
+    \lElseIf{$r_1 \ge 0$}{$d_1 \leftarrow r_1$}
+    \lElseIf{$t = v$}{$d_1 \leftarrow d$}
+    \lIf{$l_2 \ge 0$}{$d_2 \leftarrow l_2$}
+    \lElseIf{$r_2 \ge 0$}{$d_2 \leftarrow r_2$}
+    \lElseIf{$t = w$}{$d_2 \leftarrow d$}
+    \Return $(d_1, d_2)$\;
+  }
+  
+  \caption{Finding the distance between two nodes in a rooted binary tree using a single traversal.}
+  \label{alg:binary-tree-distance}
+\end{algorithm}
+
+\begin{problem}[\href{https://leetcode.com/problems/number-of-good-leaf-nodes-pairs/description/}{Number of Good Leaf Nodes Pairs}]
+  Given a binary tree $T$ and a number $d_\text{max}$, a pair of leaves $v$ and $w$ ($v \ne w$) in $T$ is said to be good if the distance between them is no greater than $d_{\text{max}}$.
+  Find the number of good leaf pairs.
+\end{problem}
+
+We directly give the answer to this problem in Algorithm~\ref{alg:binary-tree-good-leaf-pairs}.
+\begin{algorithm}[tb]
+  \SetKwProg{Fn}{Function}{}{end}
+  \SetKwFunction{FnTraverse}{traverse}
+  \SetKwData{Null}{null}
+  \SetKwData{Left}{left}
+  \SetKwData{Right}{right}
+  \SetKwData{Root}{root}
+  \SetKwData{True}{true}\SetKwData{False}{false}
+  \SetKwData{Distance}{dist}
+  \SetKw{KwOr}{or}\SetKw{KwAnd}{and}
+  
+  \DontPrintSemicolon
+  
+  \KwIn{Binary tree $T$ and number $d_\text{max}$}
+  \KwOut{Number of pairs of leaves $(v, w)$ such that the distance between $v$ and $w$ is $\le d_\text{max}$}
+  $(c, D) \leftarrow \FnTraverse{T.\Root, $d_\text{max}$}$\;
+  \Return $c$\;
+  
+  \BlankLine
+  
+  \tcp{Return $(c, D)$ tuple where $c$ is the number of good leaf pairs in the subtree rooted at $t$ and $D$ is the list of distances from $t$ to all leaves in the subtree rooted at $t$.}
+  
+  \Fn{ \FnTraverse{$t$, $d_\text{max}$} }{
+  
+    \lIf{$t$ is leaf}{\Return $(0, [0])$}
+    
+    \lIf{$t.\Left \ne \Null$}{ $(c_l, L) \leftarrow \FnTraverse{t.\Left, $d_\text{max}$}$ }
+    \lElse{$(c_l, L) \leftarrow (0, \text{empty list})$}
+    
+    \lIf{$t.\Right \ne \Null$}{ $(c_r, R) \leftarrow \FnTraverse{t.\Right, $d_\text{max}$}$ }
+    \lElse{$(c_r, R) \leftarrow (0, $\text{empty list}$)$}
+    
+    $c \leftarrow c_l + c_r$\;
+    Let $D$ be an empty list\;
+    
+    \ForEach{$d_l \in L$}{
+      \ForEach{$d_r \in R$}{
+        \lIf{$d_l + d_r + 2 \le d_\text{max}$}{$c \leftarrow c+1$}
+      }
+    }
+    
+    \lForEach{$d_l \in L$}{add $d_l+1$ to $D$}
+    \lForEach{$d_r \in R$}{add $d_r+1$ to $D$}
+    \Return $(c, D)$\;
+  }
+  
+  \caption{Counting pairs of leaves in a rooted binary tree whose distance is less than or equal to a given number.}
+  \label{alg:binary-tree-good-leaf-pairs}
+\end{algorithm}
+
+So far in this section, all \textsf{traverse} functions using $\Theta(1)$ time operations and $\Theta(1)$ extra space besides the recursive calls.
+As a result, these algorithms run in $\Theta(n)$ time and use $\Theta(h)$ space for recursion, where $h$ is the height of the input binary tree.
+Algorithm~\ref{alg:binary-tree-good-leaf-pairs} uses more time and space. 
+It returns a list and in composing the return value, processes the lists returned from the subtrees in a nested \textbf{for} loop.
+
+%% I'm writing something really good for this problem.
+\begin{problem}[\href{https://leetcode.com/problems/amount-of-time-for-binary-tree-to-be-infected/description/}{Amount of Time for Binary Tree to Be Infected}]
 Given a binary tree and one node in the tree. At minute 0, an infection starts from that node. Each minute,
 a node becomes infected if (1) it is currently uninfected, and (2) it is adjacent to an infected node.
 Calculate the number of minutes needed for the entire tree to be infected.
 \end{problem}
 
-The \href{https://leetcode.com/problems/amount-of-time-for-binary-tree-to-be-infected/description/}{Amount of Time for Binary Tree to Be Infected}
-problem actually asks for the shortest paths from a single source in an unweighted graph.
-It is solved by simple BFS.
-But because the input is given as a tree, we need to convert it to an adjacency-list representation of graph first.
+This problem actually asks for the distance between a source node and a farthest node.
+The most intuitive solution is simple BFS.
+But because the input is given as rooted tree, we need to convert it to an adjacency-lists representation of the underlying graph first.
 
-Since we believe that every binary tree problem can be solved by traversing the tree, let us explore a tree-traversal solution.
-Let the binary tree be $T$ and the starting node be $t$.
-For the subtree rooted at $t$, it's easy to calculate when each node gets infected.
-If we know when the root of $T$ gets infected, it becomes easy to calculate when the entire tree gets infected.
-It's as simple as one pre-order traversal, as shown in Algorithm~\ref{alg:binary-tree-infection-preorder}.
-We assumed that the time of infection of a node is store as attribute $w$ in each node, initialized to $\infty$.
+Now, let's solve this problem using our tree traversal method.
+Let the input binary tree be $T$ and the starting node be $s$.
+If $s$ is the root of $T$, the amount of time for the entire tree to be infected is equal to the distance between the root node and a farthest node, that is, the height of $T$, $h(T)$.
+This is our base case.
 
+If $s$ is in the left subtree, we treat the root node, the left and right subtrees separately.
+\begin{itemize}
+  \item The root node is infected at time $d(s, T.\textsf{root})$, where $d(\cdot, \cdot)$ denotes the distance between two nodes.
+  \item For any node $u$ in the right subtree, the path from $s$ to $u$ goes through the root.
+Let $v$ be a node in the right subtree that is farthest to $s$, then $v$ is a leaf and is farthest to the root among all nodes in the right subtree.
+The amount of time it takes for the entire right subtree to be infected is $d(s, v) = d(s, T.\textsf{root}) + d(T.\textsf{root}, v) = d(s, T.\textsf{root}) + 1 + h(\text{right subtree})$.
+Note that for the latter ``$=$'' to hold, it is assumed that the right subtree is not empty.
+We can define the height of an empty tree to be $-1$ so that it always holds.
+  \item Since $s$ is in the left subtree, we recurse on it to get the time when the entire left subtree gets infected.
+\end{itemize}
+The maximum of the three times of infection is the answer.
+
+If $s$ is in the right subtree, we do the same things in a mirror.
+
+So, we write our recursive traversal function, right?
+When the traversal reaches node $t$, we find the amount of time for the entire subtree rooted at $t$ to get infected.
+But what if $s$ is not in the subtree rooted at $t$?
+It turns out that we don't care. By this I mean, we can return any garbage in this case.
+Let $u$ be the LCA of $s$ and $t$. $u \ne t$ because $t$ is not an ancestor of $s$ ($s$ is not in the subtree rooted at $t$).
+$u$ lies on the path from $s$ to $t$.
+When we compute the amount of time for the entire subtree rooted at $u$ to get infected, the subtree root at $t$, which is part of the subtree rooted at $u$, is taken care of.
+
+Let $U_s$ be the set of LCAs of $s$ and any other node, that is, $U_s = \{u \in T | u \text{ is the LCA of } s \text{ and } t \text{ for some } t \in T\}$.
+$U_s$ is the set of all ancestors of $s$.
+It is the set of all nodes on the path from $T.\textsf{root}$ to $s$.
+The above discussion means that the actual computation needs only be done on $U_s$, rather than the entire set of nodes of $T$.
+
+The next and (almost) final thing we need to figure out is the return value of our recursive traversal function.
+First, we need to return the height of the subtree rooted at $t$.
+When $t$ is an ancestor of $s$, we compute the time needed for the entire subtree rooted at $t$ to be infected, for which we need $d(s, t)$ and the height of the subtrees rooted at $t.$\textsf{left} or $t.$\textsf{right}. 
+The distance is simply the difference between their depths, since $s$ is a descendant of $t$.
+So, we can pass in the depth as a parameter in the traversal function.
+The depth of $s$ is not given to us though, so it also needs to be returned.
+Furthermore, we need to know whether $s$ is a descendant of $t$, so we return a boolean indicator in our traversal function.
+This boolean indicator can be combined with the depth of $s$: If $s$ is in the subtree rooted at $t$, we return its depth; otherwise, we return $-1$.
+In total, we need to pass the depth as parameter to the traversal function and return three things: (1) the height of the subtree rooted at $t$, (2) depth of $s$ or $-1$, and (3) the amount of time for the entire subtree rooted at $t$ to be infected.
+The last return value is only meaningful if $s$ is a descendant of $t$. If not, we can return $-1$.
+
+The actual final thing is the code. It becomes clear after the extensive discussions and is given in Algorithm~\ref{alg:binary-tree-longest-path-from-source}.
+The comments document the return value and other things to note about the algorithm.
 \begin{algorithm}[tb]
-    \SetKwData{Left}{left}
-    \SetKwData{Right}{right}
-    \SetKwData{Nil}{nil}
-    \SetKwData{Root}{root}
-    \DontPrintSemicolon
-    {\bf preorder}($t$)
-    \tcp{Initial call: preorder($T.\Root$)}
-    \lIf{$t = \Nil$}{\Return}
-    \If{$t.\Left \ne \Nil$}{
-        $t.\Left.w \leftarrow \min(t.w + 1, t.\Left.w)$\;
+  \SetKwProg{Fn}{Function}{}{end}
+  \SetKwFunction{FnTraverse}{traverse}
+  \SetKwData{Null}{null}
+  \SetKwData{Left}{left}
+  \SetKwData{Right}{right}
+  \SetKwData{Root}{root}
+  \SetKwData{MyDepth}{mydepth}
+  \SetKw{KwOr}{or}\SetKw{KwAnd}{and}
+  
+  \DontPrintSemicolon
+  
+  \KwIn{Binary tree $T$ and starting node $s$}
+  \KwOut{Largest distance between $s$ and any node of $T$}
+  
+  \tcp{Return three-tuple $(h(t), d_s(t), z_s(t))$, where $h(t)$ is the height of the subtree rooted at $t$; $d_s(t) = $ depth of $s$ if $s$ is in the subtree rooted at $t$, $-1$ otherwise; and $z_s(t) = $ time for the entire subtree rooted at $t$ to get infected if $s$ is in the subtree rooted at $t$, $-1$ otherwise.}
+  \tcp{Parameter: \MyDepth is the depth of node $t$.}
+  \Fn(\tcp*[f]{Initial call: \FnTraverse{$T.$\Root, $0$}}){\FnTraverse{$t$, \MyDepth}}{
+    \lIf{$t = \Null$}{\Return $(-1, -1, -1)$\tcp*[f]{height of empty tree $ = -1$}}
+    
+    $(h_l, d_l, z_l) \leftarrow \FnTraverse{$t.\Left$, $\MyDepth + 1$}$\;
+    $(h_r, d_r, z_r) \leftarrow \FnTraverse{$t.\Right$, $\MyDepth + 1$}$\;
+    
+    $h \leftarrow \max(h_l, h_r) + 1$\;
+    \lIf{$d_l, d_r < 0$ \KwAnd $t \ne s$}{\Return $(h, -1, -1)$\tcp*[f]{don't care}}
+    
+    \If(\tcp*[f]{base case}){$t = s$}{
+      $d \leftarrow \MyDepth$\;
+      $z \leftarrow h$\;
     }
-    \If{$t.\Right \ne \Nil$}{
-        $t.\Right.w \leftarrow \min(t.w + 1, t.\Right.w)$\;
+    \ElseIf{$d_l \ge 0$}{
+      $d \leftarrow d_l$\;
+      $z \leftarrow \max(z_l, d_l - \MyDepth + 1 + h_r)$\;
     }
-    preorder($t.\Left$)\;
-    preorder($t.\Right$)\;
-    \caption{Preorder traversal of the binary tree for the Amount of Time for Binary Tree to Be Infected problem.}
-    \label{alg:binary-tree-infection-preorder}
+    \ElseIf(\tcp*[f]{mirror of the above case}){$d_r \ge 0$}{
+      $d \leftarrow d_r$\;
+      $z \leftarrow \max(z_r, d_r - \MyDepth + 1 + h_l)$\;
+    }
+    
+    \Return $(h, d, z)$\;
+  }
+  
+  \caption{Finding the largest distance between a starting node $s$ and any other node in a binary tree $T$.}
+  \label{alg:binary-tree-longest-path-from-source}
 \end{algorithm}
 
-However, we need to calculate the time of infection of the root node first.
-There is only one path from the root node to $t$ and it is through this path that the root node gets infected.
-By doing one traversal, we obtain the time of infection for each node on that path.
-Since the propagation direction is toward the root, we carry out the traversal in post-order.
-It is given in Algorithm~\ref{alg:binary-tree-infection-postorder}.
-
-\begin{algorithm}[tb]
-    \SetKwData{Left}{left}
-    \SetKwData{Right}{right}
-    \SetKwData{Nil}{nil}
-    \SetKwData{Root}{root}
-    \DontPrintSemicolon
-    
-    {\bf postorder}($t$)
-    \tcp{Initial call: postorder($T.\Root$)}
-    \lIf{$t = \Nil$}{\Return}
-
-    $t.w \leftarrow \infty$\;
-    
-    postorder($t.\Left$)\;
-    postorder($t.\Right$)\;
-
-    \lIf{$t.\Left \ne \Nil$}{$t.w \leftarrow \min(t.w, t.\Left.w + 1)$}
-    \lIf{$t.\Right \ne \Nil$}{$t.w \leftarrow \min(t.w, t.\Right.w + 1)$}
-
-    \caption{Postorder traversal of the binary tree for the Amount of Time for Binary Tree to Be Infected problem.}
-    \label{alg:binary-tree-infection-postorder}
-\end{algorithm}
-
-The original problem is solved by a post-order traversal followed by a pre-order traversal.
-Note that we need to find the max time of infection, and it can be kept during the second traversal---we don't need to traverse the tree a third just to get the max value.
 
 \begin{problem}[\href{https://leetcode.com/problems/distribute-coins-in-binary-tree/description/}{Distribute Coins in Binary Tree}]
 Given the root of a binary tree of $n$ nodes. The value stored in each node represents the number of coins in that node.
@@ -108,22 +521,122 @@ The following two statements are equivalent:
 It is easy to see that \textbf{(a)} implies \textbf{(b)}. 
 We use induction to show that \textbf{(b)} implies \textbf{(a)}.
 If $t$ is a leaf, then $f(t) = g(t)$ means that $t$ has one coin. 
-For nonleaf node $t$, by our induction hypothesis, every node in the subtree rooted at the left and right children (if not null) of $t$ has one coin. Then $f(t) = g(t)$ implies that $t$ has one coin, too.
+For nonleaf node $t$, by our inductive hypothesis, every node in the subtree rooted at the left and right children (if not null) of $t$ has one coin. Then $f(t) = g(t)$ implies that $t$ has one coin, too.
 
 We move coins to make all subtrees have zero surplus and zero deficit.
 We define by one flow one coin passing through one edge. The number of moves is equal to the number of flows.
 So, the problem is asking the minimum number of flows to make $f(t) = g(t)$ for all $t$.
 To balance the subtree rooted at $t$, the minimum number of flows needed is $|f(t) - g(t)|$. And the flows are through the edge $e$ connecting $t$ to its parent.
 The minimum total number of flows needed is thus $\sum_{t} |f(t) - g(t)|$.
-The summation is interpreted as summing over all edges the flow through an edge, and is computed by a postorder traversal.
+The summation is interpreted as summing over all edges the flow through an edge, and is computed by a simple traversal. See Algorithm~\ref{alg:distribute-coins-in-binary-tree}.
+\begin{algorithm}[tb]
+  \SetKwProg{Fn}{Function}{}{end}
+  \SetKwFunction{FnTraverse}{traverse}
+  \SetKwData{Null}{null}
+  \SetKwData{Left}{left}
+  \SetKwData{Right}{right}
+  \SetKwData{Root}{root}
+  \SetKwData{Sum}{sum}
+  \SetKwData{Key}{key}
+  \SetKw{KwOr}{or}\SetKw{KwAnd}{and}
+  
+  \DontPrintSemicolon
+  
+  \KwIn{Binary tree $T$ where each node has an associated key}
+  \KwOut{$\sum_{t \in T} |f(t) - g(t)|$, where $f(t)$ is the size (number of nodes) of the subtree rooted at $t$ and $g(t)$ is the sum of all keys in the subtree rooted at $t$}
+  
+  $\Sum \leftarrow 0$\tcp*{made available to the subroutine}
+  \FnTraverse{$T.\Root$}\;
+  \Return \Sum\;
+  
+  \tcp{Return two-tuple (number of nodes in the subtree rooted at $t$, sum of keys in the subtree rooted at $t$).}
+  \Fn{\FnTraverse{$t$}}{
+    \lIf{$t = \Null$}{\Return $(0, 0)$}
+    $(n_l, s_l) \leftarrow \FnTraverse{t.\Left}$\;
+    $(n_r, s_r) \leftarrow \FnTraverse{t.\Right}$\;
+    $n \leftarrow n_l + n_r + 1$\;
+    $s \leftarrow s_l + s_r + t.\Key$\;
+    $\Sum \leftarrow \Sum + |n - s|$\;
+    \Return $(n, s)$\;
+  }
+  
+  \caption{Binary tree traversal solution to the \href{https://leetcode.com/problems/distribute-coins-in-binary-tree/description/}{Distribute Coins in Binary Tree} problem.}
+  \label{alg:distribute-coins-in-binary-tree}
+\end{algorithm}
 
-\begin{problem}[\href{https://leetcode.com/problems/split-bst/description/}{Split BST}]
-Given a BST and number $x$, split the BST into two BSTs such that all keys in the first BST are less than or equal to $x$ and all keys in the second BST are greater than $x$.
 
-Additionally, most of the structure of the original tree should remain. Formally, for any child $c$ with parent $p$ in the original tree, if they are in the same tree after the split, $c$ should still be child of $p$.
+Rather than computing some quantity about a given binary tree, some binary tree problems ask to take some action on the tree, that is, transform the tree.
+The tree traversal technique can still be applied to these problems.
+Actually, Algorithm~\ref{alg:binary-tree-traversal-general} can be used to solve this kind of problems with one minor change---take the action after the recursive calls.
+It is still critical to come up with a good return value that is meaningful to solving the problem.
+We close this section with two such examples.
+
+\begin{problem}[\href{https://leetcode.com/problems/delete-nodes-and-return-forest/description/}{Delete Nodes and Return Forest}]
+  Given a binary tree $T$, each node in the tree contains a distinct value.
+  Also given a set $S$ of values to be deleted, delete all nodes of $T$ whose value is in $S$, and we are left with a forest (disjoint union of trees).
+  Return the forest.
 \end{problem}
 
-The recursive algorithm for this problem is given in Algorithm~\ref{alg:split-bst}.
+The solution to this problem is given in Algorithm~\ref{alg:binary-tree-delete-nodes-return-forest}.
+The meaning of the return value is explained in the comment.
+Note how we determine whether the left and right subtrees belong to the forest on Lines~\ref{algln:binary-tree-delete-nodes-return-forest-if-start} to \ref{algln:binary-tree-delete-nodes-return-forest-if-end}, after the recursive calls.
+As a result, the main procedure (the one that calls \textsf{traverse}) needs to check whether $T.$\textsf{root} needs to be added to the forest.
+\begin{algorithm}[tb]
+  \SetKwProg{Fn}{Function}{}{end}
+  \SetKwFunction{FnTraverse}{traverse}
+  \SetKwData{Null}{null}
+  \SetKwData{Left}{left}
+  \SetKwData{Right}{right}
+  \SetKwData{Root}{root}
+  \SetKwData{Value}{value}
+  
+  \DontPrintSemicolon
+  
+  \KwIn{Binary tree $T$ and set $S$ of values to delete}
+  \KwOut{Forest $F$ after deleting all nodes of $T$ whose value is in $S$}
+  Let $F$ be an empty forest\tcp*{made available to the subroutine}
+  $t \leftarrow \FnTraverse{T.\Root}$\;
+  \lIf{$t \ne \Null$}{$F \leftarrow F \cup \{t\}$}
+  \Return $F$\;
+  
+  \BlankLine
+  
+  \tcp{For the subtree rooted at $t$, delete all nodes whose value is in $S$ and add the resulting trees to $F$. Return $t$ if node $t$ is not deleted, \Null otherwise.}
+  
+  \Fn{\FnTraverse{$t$}}{
+    \lIf{$t = \Null$}{\Return \Null}
+    $t.\Left \leftarrow \FnTraverse{t.\Left}$\;
+    $t.\Right \leftarrow \FnTraverse{t.\Right}$\;
+    \If{$t.\Value \in S$}{\label{algln:binary-tree-delete-nodes-return-forest-if-start}
+        \lIf{$t.\Left \ne \Null$}{$F \leftarrow F \cup \{t.\Left\}$}
+        \lIf{$t.\Right \ne \Null$}{$F \leftarrow F \cup \{t.\Right\}$}
+        \Return \Null\;
+    }\label{algln:binary-tree-delete-nodes-return-forest-if-end}
+    \Return $t$\;
+  }
+  
+  \caption{Binary tree traversal solution to the \href{https://leetcode.com/problems/delete-nodes-and-return-forest/description/}{Delete Nodes and Return Forest} problem.}
+  \label{alg:binary-tree-delete-nodes-return-forest}
+\end{algorithm}
+
+
+A binary search tree (BST) has a special property that makes (balanced) BSTs useful in implementing efficient set and map data structures.
+Search in a BST is usually done iteratively, and every iteration, we only need to search one of the two subtrees.
+Nevertheless, a BST is a binary tree and the binary tree traversal technique we discussed in this section applies.
+The next problem is an example of applying the tree traversal technique to transform a BST.
+
+\begin{problem}[\href{https://leetcode.com/problems/split-bst/description/}{Split BST}]
+  Given a BST and number $x$, split the BST into two BSTs such that all keys in the first BST are less than or equal to $x$ and all keys in the second BST are greater than $x$.
+
+  Additionally, most of the structure of the original tree should remain. Formally, for any child $c$ with parent $p$ in the original tree, if they are in the same tree after the split, $c$ should still be child of $p$.
+\end{problem}
+
+Applying the pattern we've been using throughout this section, we split the left and right subtrees first, return something meaningful from the recursive calls, and compose the return value using values returned from recursive calls to the subtrees.
+But because this is a BST, we need at most one recursive call.
+Suppose the key of the root node is less than or equal to $x$, the left subtree doesn't split. Only the right subtree might. 
+If it is greater than $x$, then only the left subtree might split.
+Details are given in Algorithm~\ref{alg:split-bst}.
+We name the recursive traversal function \textsf{split}, an appropriate name.
 \begin{algorithm}[tb]
     \SetKwProg{Fn}{Function}{}{end}
     \SetKwFunction{FnSplit}{split}
@@ -135,6 +648,9 @@ The recursive algorithm for this problem is given in Algorithm~\ref{alg:split-bs
     
     \KwIn{BST $T$ and number $x$}
     \KwOut{BSTs $T_1$ and $T_2$ obtained by splitting $T$ such that all keys in $T_1$ ($T_2$) are $\le x$ ($>x$)}
+    
+    \tcp{Split the subtree rooted at $t$ into two BSTs $t_1$ and $t_2$ such that all keys in $t_1$ are $\le x$ and that all keys in $t_2$ are $> x$. Return $(t_1, t_2)$.}
+    
     \Fn(\tcp*[f]{Initial call: \FnSplit{$T.\Root$, $x$}}){\FnSplit{$t$, $x$}}{
         \lIf{$t = \Nil$}{\Return $(\Nil, \Nil)$}
         \If{$t.\Key \le x$}{
@@ -153,6 +669,10 @@ The recursive algorithm for this problem is given in Algorithm~\ref{alg:split-bs
     \label{alg:split-bst}
 \end{algorithm}
 
+
+
+\section{Morris traversal}
+\label{sec:tree-morris-traversal}
 
 
 \section{Binary tree iterator}
