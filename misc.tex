@@ -1,6 +1,13 @@
 \chapter{Miscellaneous problems}
 \label{ch:misc}
 
+% TODO
+\section{Fenwick tree}
+\begin{problem}[\href{https://leetcode.com/problems/count-number-of-teams/description/}{Count Number of Teams}]
+  Count the number of 123 and 321 patterns.
+\end{problem}
+A \href{https://en.wikipedia.org/wiki/Fenwick_tree}{Fenwick tree} is
+
 \begin{problem}[Leftmost Column with At Least a One]
 The input to the \href{https://leetcode.com/problems/leftmost-column-with-at-least-a-one/}{Leftmost Column with At Least a One} problem
 is an $m \times n$ binary matrix $A$, each row sorted.
@@ -175,3 +182,33 @@ We can go ahead and obtain $h_j = (k-1) (h_{j-1} + h_{j-2})$.
 
 I learned from a solution post that the sequence calculated in this problem is a \href{https://en.wikipedia.org/wiki/Lucas_sequence}{Lucas sequence}.
 So, if you want to dig deep, there is no upper bound on the amount of time you spend on one Leetcode problem.
+
+
+\begin{problem}[\href{https://leetcode.com/problems/lucky-numbers-in-a-matrix/description/}{Lucky Numbers in a Matrix}]
+  Given an $m \times n$ matrix of distinct numbers, return all lucky numbers in the matrix in any order.
+
+  A lucky number is an element of the matrix such that it is the minimum in its row and maximum in its column.
+\end{problem}
+
+This problem doesn't look difficult. But there is an interesting property about lucky number.
+\begin{proposition}
+  There can be at most one lucky number in a matrix of distinct numbers.
+\end{proposition}
+\begin{proof}
+ By definition, there can be at most one lucky number on each row and each column. So, there can be at most $\min(m, n)$ lucky numbers.
+ If $a_{i_1 j_1}$ and $a_{i_2 j_2}$ are both lucky numbers, then $i_1 \ne i_2$ and $j_1 \ne j_2$.
+ Since $a_{i_1 j_1}$ is the minimum on row $i_1$, $a_{i_1 j_1} < a_{i_1 j_2}$, and since $a_{i_2 j_2}$ is the maximum on column $j_2$, $a_{i_1 j_2} < a_{i_2 j_2}$. So we have $a_{i_1 j_1} < a_{i_2 j_2}$.
+ However, since $a_{i_1 j_1}$ is the maximum on column $j_1$, $a_{i_1 j_1} > a_{i_2 j_1}$, and since $a_{i_2 j_2}$ is the minimum on row $i_2$, $a_{i_2 j_1} > a_{i_2 j_2}$, and we have $a_{i_1 j_1} > a_{i_2 j_2}$.
+ We derived a contradiction. This shows that there can be at most one lucky number.
+\end{proof}
+
+Note that it is possible that a matrix has no lucky number in it. For example, the matrix
+\begin{equation*}
+ \begin{bmatrix}
+  1 & 2 & 4\\
+  6 & 5 & 3
+ \end{bmatrix}
+\end{equation*}
+doesn't have a lucky number.
+
+This result is not only interesting, but it also helps us with a faster solution---we can return once one lucky number is found.
