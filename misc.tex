@@ -212,3 +212,49 @@ Note that it is possible that a matrix has no lucky number in it. For example, t
 doesn't have a lucky number.
 
 This result is not only interesting, but it also helps us with a faster solution---we can return once one lucky number is found.
+
+\begin{problem}[\href{https://leetcode.com/problems/minimum-moves-to-get-a-peaceful-board/description/}{Minimum Moves to Get a Peaceful Board}]
+  On an $n \times n$ chess board, there are $n$ rooks, whose positions are known. We want to move them so that there are exactly one rook on every row and every column.
+  A rook can move horizontally and vertically. Each move takes a rook to an adjacent cell. At no point can there be two rooks in the same cell.
+  Find the minimum number of moves needed.
+\end{problem}
+
+We use $\{1, \cdots, n\}$ to index rows and columns for readability.
+% It's easy to translate to $0$-indexed arrays when implementing in a programming language.
+
+First consider horizontal moves that distribute rooks so that each column has one. If column $1$ has no rook, then one will flow into column $1$ through the vertical interface between columns $1$ and $2$. If on the other hand, there are $k$ rooks on column $1$, where $k > 1$, then $k-1$ rooks will flow out of it through that interface.
+
+In general, consider the vertical interface separating columns $j$ and $j+1$, if there are $m$ rooks to the left of that interface, that is, there are $m$ rooks in columns $1$ through $j$, there will be $|m-j|$ rooks flowing through that interface. Because we are counting moves, and flows can be in either direction, we take the absolute value.
+
+Vertical moves are similar.
+
+Through each interface, horizontal or vertical, there will only be flow in one direction. So the above argument guarantees minimality. Also, the end result is that for each $j \in \{1, \cdots, n-1\}$, there are $j$ rooks to the left of the vertical interface separating columns $j$ and $j+1$. This translates to each column having one rook. Similarly, vertical moves distribute rooks so that each row has one. Thus we obtained peaceful board.
+
+Let $c[1 \cdots n]$ be an array so that $c_j$ is the number of rooks on column $j$. Let $s[1\cdots n]$ be the prefix sum of $c$. The total number of horizontal moves is thus $\sum_{j=1}^{n-1} |s_{j} - j|$.
+Vertical moves are counted in the same way.
+
+The solution is given in Algorithm~\ref{alg:min-moves-peaceful-board}. Its running time is $\Theta(n)$ and it uses $\Theta(n)$ extra space.
+
+\begin{algorithm}[tb]
+ \DontPrintSemicolon
+ \KwIn{Positions of $n$ rooks on an $n \times n$ chess board}
+ \KwOut{Minimum number of moves so that each row and each column has one rook}
+
+ Count the number of rooks on each column into array $c[1 \cdots n]$\;
+ Count the number of rooks on each row into array $r[1 \cdots n]$\;
+ $m \leftarrow 0$\tcp*{move count}
+ $s \leftarrow 0$\tcp*{prefix sum}
+ \For{$j \leftarrow 1$ \KwTo $n-1$}{
+   $s \leftarrow s + c_j$\;
+   $m \leftarrow m + |j - s|$\;
+ }
+ $s \leftarrow 0$\;
+ \For{$i \leftarrow 1$ \KwTo $n-1$}{
+   $s \leftarrow s + r_i$\;
+   $m \leftarrow m + |i - s|$\;
+ }
+ \Return $m$\;
+
+ \caption{Solution to the \href{https://leetcode.com/problems/minimum-moves-to-get-a-peaceful-board/description/}{Minimum Moves to Get a Peaceful Board} problem.}
+ \label{alg:min-moves-peaceful-board}
+\end{algorithm}

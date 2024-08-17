@@ -240,6 +240,147 @@ We analyze a few Leetcode problems that can be reduced to cycle detection.
 The difficult part is to identify the given problem as a cycle detection problem.
 % We look for the ``Markov'' property---a sequence in which the value of one element only depends on its immediate predecessor---and whether the set of all possible values is finite.
 
+\subsubsection{Linked lists intersection}
+\begin{problem}[\href{https://leetcode.com/problems/intersection-of-two-linked-lists/description/}{Intersection of Two Linked Lists}]
+ Given the heads of two singly linked lists $p$ and $q$, find the node at which the two linked lists intersect. If they don't intersect, return \textsf{null}.
+\end{problem}
+
+The problem is visualized as finding the green node in the following diagram.
+\begin{equation*}
+\begin{tikzpicture}
+    [vertex/.style={circle, draw=blue!50, fill=blue!20, thick,
+                    inner sep=0pt, minimum size=5mm},
+     nonfillvertex/.style={circle, inner sep=0pt,
+                           minimum size=5mm},
+     >=Stealth
+    ]
+
+    \node at (0, 1) [vertex] (p) {$p$};
+    \node at (1, 1) [vertex] (p1) {};
+    \node at (2, 1) [vertex] (p2) {};
+    \node at (3, 1) [vertex] (p3) {};
+    \node at (4, 0) [vertex, fill=green!50] (p4) {};
+    \node at (5, 0) [vertex] (p5) {};
+    \node at (6, 0) [vertex] (p6) {};
+    \node at (2, -1) [vertex] (q) {$q$};
+    \node at (3, -1) [vertex] (q1) {};
+
+    \draw [->] (p) to (p1);
+    \draw [->] (p1) to (p2);
+    \draw [->] (p2) to (p3);
+    \draw [->] (p3) to (p4);
+    \draw [->] (p4) to (p5);
+    \draw [->] (p5) to (p6);
+    \draw [->] (q) to (q1);
+    \draw [->] (q1) to (p4);
+    \draw [->, dashed] (p6) .. controls +(-135:1.5cm) and +(-45:1.5cm) .. (q);
+\end{tikzpicture}
+\end{equation*}
+We add the dashed line to the input so that it becomes one linked list with cycle. The green node is the entry point of the cycle.
+The original problem is turned into a cycle detection problem.
+
+If the input linked lists don't intersect, the corresponding diagram is as follows.
+\begin{equation*}
+\begin{tikzpicture}
+    [vertex/.style={circle, draw=blue!50, fill=blue!20, thick,
+                    inner sep=0pt, minimum size=5mm},
+     nonfillvertex/.style={circle, inner sep=0pt,
+                           minimum size=5mm},
+     >=Stealth
+    ]
+
+    \node at (0, 1) [vertex] (p) {$p$};
+    \node at (1, 1) [vertex] (p1) {};
+    \node at (2, 1) [vertex] (p2) {};
+    \node at (3, 1) [vertex] (p3) {};
+    \node at (4, 1) [vertex] (p4) {};
+    \node at (5, 1) [vertex] (p5) {};
+    \node at (6, 1) [vertex] (p6) {};
+    \node at (2, 0) [vertex] (q) {$q$};
+    \node at (3, 0) [vertex] (q1) {};
+    \node at (4, 0) [vertex] (q2) {};
+    \node at (5, 0) [vertex] (q3) {};
+    \node at (6, 0) [vertex] (q4) {};
+
+    \draw [->] (p) to (p1);
+    \draw [->] (p1) to (p2);
+    \draw [->] (p2) to (p3);
+    \draw [->] (p3) to (p4);
+    \draw [->] (p4) to (p5);
+    \draw [->] (p5) to (p6);
+    \draw [->] (q) to (q1);
+    \draw [->] (q1) to (q2);
+    \draw [->] (q2) to (q3);
+    \draw [->] (q3) to (q4);
+\end{tikzpicture}
+\end{equation*}
+We treat this case separately.
+
+We can achieve even faster solution (not asymptotically) by adding two dashed lines as follows.
+\begin{equation*}
+\begin{tikzpicture}
+    [vertex/.style={circle, draw=blue!50, fill=blue!20, thick,
+                    inner sep=0pt, minimum size=5mm},
+     nonfillvertex/.style={circle, inner sep=0pt,
+                           minimum size=5mm},
+     >=Stealth
+    ]
+
+    \node at (0, 1) [vertex] (p) {$p$};
+    \node at (1, 1) [vertex] (p1) {};
+    \node at (2, 1) [vertex] (p2) {};
+    \node at (3, 1) [vertex] (p3) {};
+    \node at (4, 0) [vertex, fill=green!50] (p4) {};
+    \node at (5, 0) [vertex] (p5) {};
+    \node at (6, 0) [vertex] (p6) {};
+    \node at (2, -1) [vertex] (q) {$q$};
+    \node at (3, -1) [vertex] (q1) {};
+    \node at (7.2, 0) [vertex, fill=white] (null) {\textsf{null}};
+
+    \draw [->, red] (p) to (p1);
+    \draw [->, red] (p1) to (p2);
+    \draw [->, red] (p2) to (p3);
+    \draw [->, red] (p3) to (p4);
+    \draw [->] (p4) to (p5);
+    \draw [->] (p5) to (p6);
+    \draw [->] (p6) to (null);
+    \draw [->, blue] (q) to (q1);
+    \draw [->, blue] (q1) to (p4);
+    \draw [->, dashed] (null) .. controls +(-135:1.5cm) and +(-45:1.5cm) .. (q);
+    \draw [->, dashed] (null) .. controls +(150:1.5cm) and +(30:3cm) .. (p);
+\end{tikzpicture}
+\end{equation*}
+Starting from $p$, we first follow red edges to the green node, then follow the black edges to \textsf{null}, then follow the dashed edge to $q$, and finally follow the blue edges to the green node. Call this path $P_1$.
+Starting from $q$, we first follow blue edges to the green node, then follow the black edges to \textsf{null}, then follow the dashed edge to $p$, and finally follow the red edges to the green node. Call this path $P_2$.
+$P_1$ and $P_2$ have the same length and both end at the green node.
+
+Note that we extend the tail to \textsf{null} explicitly. By doing so, if the two input linked lists don't intersect, they are understood to intersect at the \textsf{null} node.
+So we don't have to treat the non-intersecting case separately.
+
+This idea leads to Algorithm~\ref{alg:linked-lists-intersection}.
+\begin{algorithm}[tb]
+ \SetKwData{Null}{null}
+ \SetKwData{Next}{next}
+
+ \DontPrintSemicolon
+
+ \KwIn{Heads of two linked lists $p$ and $q$.}
+ \KwOut{The first node at which the two linked lists intersect, or \Null if they don't intersect.}
+
+ $x \leftarrow p$\;
+ $y \leftarrow q$\;
+ \While{$x \ne y$}{
+  \lIf{$x \ne \Null$}{$x \leftarrow x.\Next$}
+  \lElse{$x \leftarrow q$}
+  \lIf{$y \ne \Null$}{$y \leftarrow y.\Next$}
+  \lElse{$y \leftarrow p$}
+ }
+ \Return $x$\;
+
+ \caption{Finding the intersection of two linked lists given their head nodes.}
+ \label{alg:linked-lists-intersection}
+\end{algorithm}
+
 \subsubsection{Cleaning robot}
 \begin{problem}[\href{https://leetcode.com/problems/number-of-spaces-cleaning-robot-cleaned/}{Number of Spaces Cleaning Robot Cleaned}]
 A room is represented by a binary matrix of $m\times n$ tiles.
