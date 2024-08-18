@@ -1,6 +1,8 @@
 \chapter{Priority queue}
 \label{ch:pq}
 
+\section{Merge $k$ sorted sequences}
+
 \begin{problem}[\href{https://leetcode.com/problems/merge-k-sorted-lists/}{Merge K Sorted Lists}]
 Merge $k$ sorted linked lists into one linked list in sorted order.
 \end{problem}
@@ -14,12 +16,13 @@ Algorithm~\ref{alg:merge-k-sorted-lists} uses a priority queue to solve the prob
 The priority queue has size $\le k$ at any time. Every node from all input linked lists is added to and extracted from the priority queue exactly once.
 So, the total running time is $O(n \log k)$, where $n$ is the size of the merged list.
 \begin{algorithm}[tb]
+    \DontPrintSemicolon
     \SetKwData{KwNode}{node}
     \SetKwData{KwNext}{next}
     \SetKwFunction{KwExtractMin}{extractMin}
     
-    {\bf Merge}
-    \BlankLine
+    \KwIn{$k$ sorted linked lists}
+    \KwOut{A single linked list in sorted order that contains all nodes from the $k$ input linked lists}
     Let $q$ be a min priority queue\;
     \ForEach{list in the input}{
         Add its head node (if non-nil) to $q$\;
@@ -35,7 +38,9 @@ So, the total running time is $O(n \log k)$, where $n$ is the size of the merged
     \label{alg:merge-k-sorted-lists}
 \end{algorithm}
 
-The next problem is a variant of the Merge K Sorted Lists problem.
+The next two problems are variants of the Merge K Sorted Lists problem.
+The sorted sequences are not given explicitly, but should be constructed on the fly.
+
 \begin{problem}[\href{https://leetcode.com/problems/k-th-smallest-prime-fraction/description/}{K-th Smallest Prime Fraction}]
 Given sorted array $a$ of size $n$ that contains 1 and distinct prime numbers, consider all fractions of the form 
 $a_i / a_j$ where $0 \le i < j < n$, find the $k$th smallest fraction.
@@ -44,6 +49,34 @@ $a_i / a_j$ where $0 \le i < j < n$, find the $k$th smallest fraction.
 For $i = 0, \cdots, n-2$, the sequence $\frac{a_i}{a_{n-1}}, \cdots, \frac{a_i}{a_{i+1}}$ is monotonically increasing.
 We have $n-1$ such sorted sequences. We merge them to find the $k$th smallest fraction.
 
+\begin{problem}[\href{https://leetcode.com/problems/find-k-th-smallest-pair-distance/description/}{Find K-th smallest pair distance}]
+\label{prob:find-kth-smallest-pair-distance}
+    Given an array of numbers $a[0 \cdots n-1]$, and consider all absolute differences $|a_i - a_j|$ where $0 \le i < j < n$, find the $k$th smallest among them ($1 \le k \le \frac{n(n-1)}{2}$).
+\end{problem}
+
+Let's first analyze the running time of a brute-force method.
+We need to compute $\frac{n(n-1)}{2}$ absolute pair differences and store them. Then we need to find the $k$th smallest of the $\frac{n(n-1)}{2}$ values.
+We can sorted them, or in a slightly faster way, make a heap and pop the heap $k$ times ($\min(k, \frac{n(n-1)}{2} - k + 1)$ times more precisely).
+Computing the absolute pair differences takes $\Theta(n^2)$ time, making them into a heap takes $\Theta(n^2)$ time, and popping the heap $k$ times takes $\Theta(k \log n)$ time.
+So the total running time of the brute-force method is $\Theta(n^2 + k \log n)$.
+The brute-force method also uses $\Theta(n^2)$ extra space.
+
+The $\frac{n(n-1)}{2}$ absolute pair differences do not depend on the order of elements in $a$, so we can consider them in sorted order.
+Then, we have $n-1$ sorted sequences in $\{a_1 - a_0, \cdots, a_{n-1} - a_0 \}$, $\cdots$, $\{a_{n-1} - a_{n-2} \}$.
+We merge them into one sorted sequence. We only have to fill the resulting sequence with $k$ elements.
+Note that we don't need to compute and store these sequences in their entirety.
+We only need the first element of each sequence to start the merging process. As one element is merged, we calculate the next in its sequence, much like the situation with a linked list.
+
+With the merging sorted lists approach,
+we need a priority queue whose size cannot exceed $n-1$ throughout the process.
+Initially, we push the first element of each sequence to the priority queue.
+Then for $k$ times, we pop one from and push at most one to the priority queue.
+In addition, we need to sort $a$ in the first place.
+The total running time is thus $\Theta((n+k) \log n)$.
+$\Theta(\log n)$ extra space is needed.
+
+If $k$ is large, for example, $k = \frac{n(n-1)}{4}$, both the brute-force and merging sorted lists approach are not efficient.
+In Chapter~\ref{ch:bs}, we provide a more efficient solution to this problem.
 
 \begin{problem}[\href{https://leetcode.com/problems/minimum-cost-to-hire-k-workers/}{Minimum Cost to Hire K Workers}]
 Given $n$ workers each specified by a quality and a minimum wage expectation,

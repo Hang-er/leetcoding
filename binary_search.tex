@@ -2,6 +2,7 @@
 \label{ch:bs}
 
 \begin{problem}[\href{https://leetcode.com/problems/split-array-largest-sum/description/}{Split Array Largest Sum}]
+\label{prob:split-array-largest-sum}
 Given an array of nonnegative integers, split it into $k$ nonempty subarrays such that the largest sum of any subarray is minimized. Return this minimized largest subarray sum.
 \end{problem}
 This problem---minimizing the maximum of subarray sums---looks quite difficult.
@@ -23,12 +24,16 @@ Its running time is $\Theta(n \log S)$, where $S$ is the sum of the input array.
 
 \begin{algorithm}[tb]
     \DontPrintSemicolon
+    \SetKwProg{Fn}{Function}{}{End}
     \SetKwFunction{KwCanSplit}{canSplit}
-    \SetKwInOut{Input}{input} \SetKwInOut{Output}{output}
+    % \SetKwInOut{Input}{input} \SetKwInOut{Output}{output}
+    \SetKwData{Subarrays}{subarrays}
+    \SetKwData{Sum}{sum}
+    \SetKwData{True}{true}\SetKwData{False}{false}
     
-    \Input{Nonnegative integer array $a[0 \cdots n-1]$ and positive integer $k$}
-    \Output{Minimum largest subarray sum if $a$ is split into $k$ subarrays}
-    \BlankLine
+    \KwIn{Array $a[0 \cdots n-1]$ of nonnegative integers and positive integer $k$}
+    \KwOut{Minimum largest subarray sum if $a$ is split into $k$ subarrays}
+    % \BlankLine
     $p \leftarrow 0$\;
     $r \leftarrow \sum_{i=0}^{n-1} a_i$\;
     \While{$p < r$}{
@@ -38,53 +43,275 @@ Its running time is $\Theta(n \log S)$, where $S$ is the sum of the input array.
     }
     \Return $p$\;
     
-    \caption{Binary search solution to the \href{https://leetcode.com/problems/split-array-largest-sum/description/}{Split Array Largest Sum} problem.}
-    \label{alg:bs-min-max-subarray-sum}
+    \BlankLine
+
+    \tcp{Return \True if $a$ can be split into $k$ subarrays such that every subarray sum is $\le s$, false otherwise.}
+    \Fn{\KwCanSplit{$a[0 \cdots n-1]$, $k$, $s$}}{
+        $\Subarrays \leftarrow 0$\tcp*{Number of subarrays}
+        $\Sum \leftarrow 0$\tcp*{Current subarray sum}
+        \ForEach{$x \in a$}{
+            \lIf{$x > s$}{\Return \False;}
+            \If{$\Sum + x > s$}{
+                $\Subarrays \leftarrow \Subarrays + 1$\;
+                $\Sum \leftarrow x$\;
+            }
+            \lElse{$\Sum \leftarrow \Sum + x$}
+        }
+        \lIf{$\Sum > 0$}{$\Subarrays \leftarrow \Subarrays + 1$}
+        \Return $\Subarrays \le k$\;
+    }
+    \caption{Binary search solution to the \href{https://leetcode.com/problems/split-array-largest-sum/description/}{Split Array Largest Sum} problem.\label{alg:bs-min-max-subarray-sum}}
 \end{algorithm}
 
-This algorithmic technique turns out to be a recurring theme in minimizing (maximizing) problems.
+This algorithmic technique turns out to be a recurring theme in many minimization and maximization problems.
 It is the topic of this chapter.
 
 
 
-\section{The binary search method for maximizing\slash minimizing problems}
-Given a sorted array, binary search finds a member with the specified value in $\Theta(\log n)$ time, where $n$ is the length of the array.
-In one specialization of the problem, the input array contains only 0 and 1. That is, it has the form $[0, \cdots, 0, 1, \cdots, 1]$ of $m$ 0s followed by $n-m$ 1s, where $0 \le m \le n$.
-We search for the last occurrence of 0, or the first occurrence of 1. The results of the two differ by 1.
+\section{The binary search method for maximization\slash minimization problems}
+Algorithm~\ref{alg:bs-min-max-subarray-sum} for Problem~\ref{prob:split-array-largest-sum} is essentially binary searching for the first occurrence of $1$ in an array of boolean numbers sorted in nondescending order.
+This version of binary search problem, though seemingly limited, is no less general than any binary search problem.
 
-This specialization of the binary search problem turns out to be a recurring theme---it is the key to solving many (hard)
-Leetcode problems that cannot be solved otherwise.
+In its most common formulism, the input to a binary search problem is a sorted array and we want to find the index of a target value in the array.
+If the target value does not exist in the array, some indicator is returned.
+We can transform this common formulism into the one that searches for the first occurrence of $1$ in a sorted array of boolean numbers.
+We transform the input array into a boolean array by setting an entry to $0$ if its value is $<$ the target and $1$ if its value is $\ge$ the target.
+The resulting boolean array is in sorted order.
+The first occurrence of $1$ in the resulting boolean array corresponds to the first element whose value is $\ge$ the target.
+This is exactly \textsf{lower\_bound} in C++ STL's algorithms\footnote{C++ STL's \textsf{upper\_bound} finds the first element in a sorted array that is $>$ a target value. It also translates to finding the first occurrence of $1$ in a sorted boolean array. The transformation is slightly different than the \textsf{lower\_bound} case.}.
 
-Some problems asks for a max value that meets certain criteria, where the answer is in an explicit or implied range $[l, h]$.
-It may be difficult to come up with an efficient solution to the maximization problem. 
-However, it is not uncommon that checking whether or not a particular value meets the criteria is easy task.
-It is often the case that in such problems, values between $l$ and $m$ meet the criteria while values between $m$ and $h$
-do not.
-The original maximization problem can thus be solved by binary searching the range $[l, h]$, which is essentially finding 
-the last occurrence of 1 in the array $[1, \cdots, 1, 0, \cdots, 0]$.
+Since we've shown how general binary search problems can be transformed into the problem of finding the first occurrence of $1$ in a sorted array of boolean numbers, we consider the latter our canonical formulation of the binary search problem.
+% For the rest of this chapter, we only deal with this canonical formulation.
 
-The classical binary search can also be interpreted as a variant of this specialization.
-Suppose the search target is $t$. We filter the input array by setting everything $< t$ to 0 and everything $\ge t$ to 1.
-The problem then becomes one in which we are to find the first occurrence of 1.
-This is C++ STL's \textsf{lower\_bound}.
-
-Suppose we have a subroutine that checks whether a value meets the criteria. Call it \textsf{validate}. \textsf{validate}$(x)$ returns TRUE if $x$ meets the criteria, FALSE otherwise.
-The original maximization problem is solved in Algorithm~\ref{alg:bs}.
-
+Algorithm~\ref{alg:bs-first-1} solves the canonical binary search problem.
+When the input array $a[0 \cdots n-1]$ contains no $1$, it is convenient to return $n$ as the result of binary search.
+This is compatible with the semantics of C++ STL's \textsf{lower\_bound}.
 \begin{algorithm}[tb]
-    \SetKwFunction{Validate}{validate}
     \DontPrintSemicolon
-    {\bf BinarySearch}($l$, $h$)
-    \BlankLine
-    \While{$l \le h$}{
-        $m \leftarrow \lfloor \frac{l+h}{2} \rfloor$\;
-        \lIf{\Validate$(m)$}{$l \leftarrow l+1$}
-        \lElse{$h \leftarrow h-1$}
-    }
-    \Return $l-1$\;
-    \caption{General binary search. It is equivalent to searching for the last occurrence of 1 in array $[1, \cdots, 1, 0, \cdots, 0]$.}
-    \label{alg:bs}
+    \KwIn{Array $a[0 \cdots n-1]$ of boolean numbers sorted in nondescending order.}
+    \KwOut{Index of the first occurrence of $1$ in $a$, or $n$ if $a$ contains no $1$.}
+    $p \leftarrow 0$\;
+    $r \leftarrow n$\;\label{algln:bs-first-1-initialize-r}
+    \While{$p < r$}{\label{algln:bs-first-1-while-start}
+        $q \leftarrow \lfloor \frac{p+r}{2} \rfloor$\;\label{algln:bs-first-1-q}
+        \lIf{$a_q = 0$}{$p \leftarrow q+1$}\label{algln:bs-first-1-update-p}
+        \lElse{$r \leftarrow q$}\label{algln:bs-first-1-update-r}
+    }\label{algln:bs-first-1-while-end}
+    \Return $p$\;\label{algln:bs-first-1-return}
+    \caption[Canonical binary search.]{Binary search for the first occurrence of $1$ in a sorted boolean array. It is important to search the range $[0, n]$, not $[0, n-1]$, because $1$ may not exist in the array.\label{alg:bs-first-1}}
 \end{algorithm}
+
+We prove the correctness of Algorithm~\ref{alg:bs-first-1} via the following loop invariant:
+Prior to each iteration of the \textsf{while} loop between lines~\ref{algln:bs-first-1-while-start} and \ref{algln:bs-first-1-while-end}, the index of the first occurrence of $1$ is in the range $[p, r]$.
+Since we treat the first occurrence of $1$ as at index $n$ if $1$ does not exist in $a$, it's easy to see that prior to the first iteration, the invariant holds.
+Within one iteration, we calculate $q$ and $p \le q < r$.
+If we find that $a_q = 0$, we know for sure that every entry to the left of $a_q$ is also $0$, so we update $p$ to $q+1$ (Line~\ref{algln:bs-first-1-update-p}).
+Similarly, if we find that $a_q = 1$, we can update $r$ to $q$ (Line~\ref{algln:bs-first-1-update-r}) without breaking the invariant.
+Moreover, whether $p$ gets updated to $q+1$ or $r$ gets updated to $q$, we contract the search range by at least one, because $p \le q < r$.
+So, the \textsf{while} loop must eventually terminate,
+and when it does, we've contracted the search range to contain just one possibility, so it must be the result.
+
+It is important to search the range $[0, n]$, rather than $[0, n-1]$, to account for the case where $a$ contains all $0$s.
+If on Line~\ref{algln:bs-first-1-initialize-r} of Algorithm~\ref{alg:bs-first-1}, we initialize $r$ to $n-1$ and $a$ contains all $0$s, Algorithm~\ref{alg:bs-first-1} will return $n-1$, which is incorrect.
+The key is that, for the loop invariant to hold prior to the first iteration, the search range needs to contain the final result.
+
+Rather than the first occurrence of $1$, some problems ask for the last occurrence of $0$ in a sorted array of boolean numbers.
+Algorithm~\ref{alg:bs-first-1} solves this variant too---we simply change Line~\ref{algln:bs-first-1-return} to return $p-1$.
+It is understood that if in this case, the input array contains no $0$, $-1$ is returned.
+
+Note that the last-occurrence-of-$0$ variant has an alternative implementation as follows.
+\begin{algorithm*}[!h]
+    \DontPrintSemicolon
+    \KwIn{Array $a[0 \cdots n-1]$ of boolean numbers sorted in nondescending order.}
+    \KwOut{Index of the last occurrence of $0$ in $a$, or $-1$ if $a$ contains no $0$.}
+    $p \leftarrow 0$\;
+    $r \leftarrow n-1$\;
+    \While{$p \le r$}{
+        $q \leftarrow \lfloor \frac{p+r}{2} \rfloor$\;
+        \lIf{$a_q = 0$}{$p \leftarrow q+1$}
+        \lElse{$r \leftarrow q-1$}
+    }
+    \Return $p-1$\tcp*{$p-1 = r$}
+\end{algorithm*}
+The loop invariant for this alternative implementation is: Prior to each iteration of the \textsf{while} loop, the index of the last occurrence of $0$ is in the range $[p-1, r]$.
+Reasoning about the correctness is similar to that of Algorithm~\ref{alg:bs-first-1}, but slightly trickier.
+We stick to Algorithm~\ref{alg:bs-first-1} and will not use this alternative implementation.
+
+Other variants of the canonical binary search problem include finding the first occurrence of $0$ (last occurrence of $1$) in an array of boolean numbers sorted in nonincreasing order.
+In these cases, we consider the input array with all of its elements flipped.
+This doesn't mean that we actually traverse the array and flip the boolean numbers, thus using $\Theta(n)$ time.
+Rather, we simply change the equality test from $a_q = 0$ to $a_q = 1$ in Algorithm~\ref{alg:bs-first-1}.
+
+Because we formulate the canonical binary search problem to have an array input, we searched the range $[0, n]$ in Algorithm~\ref{alg:bs-first-1}.
+This is not a limitation. Algorithm~\ref{alg:bs-first-1} works for any search range.
+For a given problem, the search range is usually easily determined.
+For example, the optimal search range for Problem~\ref{prob:split-array-largest-sum} is $[\max_{i=0}^{n-1} a_i, \sum_{i=0}^{n-1} a_i]$.
+However, we can also search a larger range $[0, \sum_{i=0}^{n-1} a_i]$ and obtain the same result.
+
+% Given a sorted array, binary search finds a member with the specified value in $\Theta(\log n)$ time, where $n$ is the length of the array.
+% In one specialization of the problem, the input array contains only 0 and 1. That is, it has the form $[0, \cdots, 0, 1, \cdots, 1]$ of $m$ 0s followed by $n-m$ 1s, where $0 \le m \le n$.
+% We search for the last occurrence of 0, or the first occurrence of 1. The results of the two differ by 1.
+%
+% This specialization of the binary search problem turns out to be a recurring theme---it is the key to solving many (hard)
+% Leetcode problems that cannot be solved otherwise.
+
+Now that we have a formula (Algorithm~\ref{alg:bs-first-1}) that solves all binary search problems, we return to Problem~\ref{prob:split-array-largest-sum} introduced at the beginning of this chapter.
+It is a minimization problem and its answer is in an implied range ($[l=0, h=\sum_{i=0}^{n} a_i]$).
+Suppose the answer is $m$, then \textsf{canSplit} returns false for all values in $[l, m-1]$ and it returns true for all values in $[m, h]$.
+So we are searching for the first occurrence of $1$ in the canonical binary search problem.
+And this is typical for a minimization problem.
+A typical maximization problem, if translated to binary search, usually asks to find the last occurrence of $1$ in a boolean array sorted in nonincreasing order.
+
+Without further abstraction, we use Problem~\ref{prob:split-array-largest-sum} as a reference to summarize the characteristics of problem that can be solved with binary search.
+\begin{itemize}
+    \item The problem is a difficult maximization\slash minimization problem.
+    \item The answer is an integer in an implied range $[l, h]$.
+    \item There exists a criterion $C$ and a value $m$ such that, for a minimization (maximization) problem, $C(i)$ evaluates to false (true) for all $i \in [l, m-1]$ ($[l, m]$) and to true (false) for all $i \in [m, h]$ ($[m+1, h]$).
+    \item Evaluating the criterion $C$ for a given value in the range is often straightforward and takes linear time.
+\end{itemize}
+
+
+% Some problems asks for a max value that meets certain criteria, where the answer is in an explicit or implied range $[l, h]$.
+% It may be difficult to come up with an efficient solution to the maximization problem.
+% However, it is not uncommon that checking whether or not a particular value meets the criteria is easy task.
+% It is often the case that in such problems, values between $l$ and $m$ meet the criteria while values between $m$ and $h$
+% do not.
+% The original maximization problem can thus be solved by binary searching the range $[l, h]$, which is essentially finding
+% the last occurrence of 1 in the array $[1, \cdots, 1, 0, \cdots, 0]$.
+%
+% The classical binary search can also be interpreted as a variant of this specialization.
+% Suppose the search target is $t$. We filter the input array by setting everything $< t$ to 0 and everything $\ge t$ to 1.
+% The problem then becomes one in which we are to find the first occurrence of 1.
+%
+%
+% Suppose we have a subroutine that checks whether a value meets the criteria. Call it \textsf{validate}. \textsf{validate}$(x)$ returns TRUE if $x$ meets the criteria, FALSE otherwise.
+% The original maximization problem is solved in Algorithm~\ref{alg:bs}.
+%
+% \begin{algorithm}[tb]
+%     \SetKwFunction{Validate}{validate}
+%     \DontPrintSemicolon
+%     {\bf BinarySearch}($l$, $h$)
+%     \BlankLine
+%     \While{$l \le h$}{
+%         $m \leftarrow \lfloor \frac{l+h}{2} \rfloor$\;
+%         \lIf{\Validate$(m)$}{$l \leftarrow l+1$}
+%         \lElse{$h \leftarrow h-1$}
+%     }
+%     \Return $l-1$\;
+%     \caption{General binary search. It is equivalent to searching for the last occurrence of 1 in array $[1, \cdots, 1, 0, \cdots, 0]$.}
+%     \label{alg:bs}
+% \end{algorithm}
+
+Now we look at more minimization\slash maximization problems that can be solved by binary search.
+
+\subsection{Longest repeating substring}
+
+\begin{problem}[\href{https://leetcode.com/problems/longest-repeating-substring/description/}{Longest Repeating Substring}]
+    Given a string $s$, return the length of a longest repeating substring.
+    If no nonempty substring of $s$ occurs more than once in $s$, return 0.
+\end{problem}
+
+Let the length of $s$ be $n$. The length of a longest repeating substring is in the range $[0, n-1]$.
+If $t$ is a repeating substring of $s$ of length $m$, that is, $t = s[i \cdots i+m-1] = s[j \cdots j+m-1]$ for some $0 \le i < j \le n-m$, then all substrings of $t$ are also repeating substrings of $s$.
+Let \textsf{hasRepeatingSubstringOfLength}$(s, m)$ be a subroutine that returns true if $s$ has repeating substring of length $m$ and false otherwise.
+Let $L$ be the length of a longest repeating substring.
+Then \textsf{hasRepeatingSubstringOfLength}$(s, m)$ returns true for all $m \in [0, L]$, false for all $m \in [L+1, n-1]$.
+We should search for the last occurrence of $1$ in a boolean array sorted in nonincreasing order!
+
+The complete solution is given in Algorithm~\ref{alg:bs-longest-repeating-substring}.
+Note that just like in Algorithm~\ref{alg:bs-first-1}, the search range is $[0, n]$, not $[0, n-1]$.
+This is because the first occurrence of $0$ might not be in the range $[0, n-1]$, for example, for the string ``\verb|aaaaa|''.
+The running time of Algorithm~\ref{alg:bs-longest-repeating-substring} depends on the implementation of string search on Line~\ref{algln:bs-longest-repeating-substring-string-search}.
+If the KMP algorithm is used, the \textsf{hasRepeatingSubstringOfLength} subroutine runs in $O(n^2-m^2)$ time.
+The total running time of Algorithm~\ref{alg:bs-longest-repeating-substring} is thus $O(n^2 \log n)$.
+\begin{algorithm}[tb]
+    \SetKwFunction{HasRepeatingSubstringOfLength}{hasRepeatingSubstringOfLength}
+    \SetKwProg{Fn}{Function}{}{End}
+    \SetKwData{True}{true}\SetKwData{False}{false}
+    \DontPrintSemicolon
+
+    \KwIn{String $s[0 \cdots n-1]$}
+    \KwOut{Length of a longest repeating substring of $s$}
+    $p \leftarrow 0$\;
+    $r \leftarrow n$\tcp*{Important: NOT $n-1$!}
+    \While{$p < r$}{
+        $q \leftarrow \lfloor \frac{p+r}{2} \rfloor$\;
+        \lIf{\HasRepeatingSubstringOfLength{$s$, $q$}}{$p \leftarrow q+1$}
+        \lElse{$r \leftarrow q$}
+    }
+    \Return $p-1$\tcp*{last occurrence of $1$}
+
+    \BlankLine
+
+    \tcp{Return \True if $s$ has repeating substring of length $m$, false otherwise.}
+    \Fn{\HasRepeatingSubstringOfLength{$s[0 \cdots n-1]$, $m$}}{
+        \lIf{$m = 0$}{\Return \True}
+        \For{$i \leftarrow 0$ \KwTo $n-m-1$}{
+            \lIf{$s[i \cdots i+m-1]$ is a substring of $s[i+1 \cdots n-1]$}{\Return \True}\label{algln:bs-longest-repeating-substring-string-search}
+        }
+        \Return \False\;
+    }
+
+    \caption{Binary search solution to the \href{https://leetcode.com/problems/longest-repeating-substring/description/}{Longest Repeating Substring} problem.}
+    \label{alg:bs-longest-repeating-substring}
+\end{algorithm}
+
+\subsection{Find $k$th smallest pair distance}
+We revisit Problem~\ref{prob:find-kth-smallest-pair-distance}.
+Let $d_{\text{max}}$ be the largest absolute pair difference, that is, $d_{\text{max}} = a_{\text{max}} - a_{\text{min}}$.
+For $d$ in $[0, d_\text{max}]$, let $f(d)$ be the number of absolute pair differences of $a$ that is $\le d$.
+$f(d)$ is monotonically increasing with $d$, and the smallest $d$ such that $f(d) \ge k$ is the $k$th smallest pair distance.
+So, we binary search the range $[0, d_{\text{max}}]$ for the first number such that $f$ evaluates to $\ge k$.
+This is our canonical binary search and also C++ STL's \textsf{lower\_bound}.
+
+Note that because $k \le \frac{n(n-1)}{2}$, we know that $f(d_{\text{max}}) = \frac{n(n-1)}{2} \ge k$.
+The number we are searching for is guaranteed to be in the search range $[0, d_{\text{max}}]$.
+% So we don't need to extend the search range to $f(d_{\text{max}})+1$.
+
+In Algorithm~\ref{alg:bs-find-kth-smallest-pair-distance}, the subroutine \textsf{countPairs} implements the function $f$ defined above.
+It applies the sliding window technique (Chapter~\ref{ch:sliding-window}) on a sorted array and runs efficiently in $\Theta(n)$ time.
+Thus we need to sort the input array first before passing it to the subroutine.
+\begin{algorithm}[tb]
+    \SetKwProg{Fn}{Function}{}{End}
+    \SetKwFunction{CountPairs}{countPairs}
+    \SetKw{And}{and}
+    \DontPrintSemicolon
+
+    \KwIn{Array $a[0 \cdots n-1]$ and integer $1 \le k \le \frac{n(n-1)}{2}$}
+    \KwOut{$k$th smallest absolute pair difference of $a$}
+
+    Sort $a$\;
+    $p \leftarrow 0$\;
+    $r \leftarrow a_{n-1} - a_0$\;
+    \While{$p < r$}{
+        $q \leftarrow \lfloor \frac{p+r}{2} \rfloor$\;
+        \lIf{$\CountPairs{$a$, $q$} < k$}{$p\leftarrow q+1$}
+        \lElse{$r \leftarrow q$}
+    }
+    \Return $p$\;
+
+    \BlankLine
+
+    \tcp{In sorted array $a$, find the number of pairs whose absolute difference is $\le d$.}
+    \Fn{\CountPairs{$a[0 \cdots n-1]$, $d$}}{
+        $c \leftarrow 0$\tcp*{counter}
+        $i \leftarrow 0$\;
+        $j \leftarrow 0$\;
+        \While{$i < n$}{
+            \lWhile{$j < n$ \And $a_i + d \ge a_j$}{$j \leftarrow j+1$}
+            $c \leftarrow c + j - i - 1$\;
+            $i \leftarrow i+1$\;
+        }
+        \Return $c$\;
+    }
+
+    \caption{Binary search solution to the \href{https://leetcode.com/problems/find-k-th-smallest-pair-distance/description/}{Find K-th smallest pair distance} problem.\label{alg:bs-find-kth-smallest-pair-distance}}
+\end{algorithm}
+
+Algorithm~\ref{alg:bs-find-kth-smallest-pair-distance} is the complete binary search solution to this problem.
+Once again, it is yet another incarnation of Algorithm~\ref{alg:bs-first-1}.
+Both sorting and binary search runs in $\Theta(n \log n)$ time. The total running time of Algorithm~\ref{alg:bs-find-kth-smallest-pair-distance} is thus $\Theta(n \log n)$.
+
 
 \subsection{Max number of groups with increasing length}
 \label{sec:max-increasing-groups}
