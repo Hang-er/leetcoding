@@ -317,7 +317,6 @@ But occasionally, we may need to keep the largest two.
 Algorithm~\ref{alg:largest-two-keeper} implements a small utility that keeps the largest two numbers given a stream of numbers as input.
 The idea is simple but the implementation can easily be incorrect. Using a priority queue is an overkill and slows things down.
 All operations are $\Theta(1)$ time. It uses only constant extra space.
-This utility is used in, for example, Problem~\ref{prob:tree-diameter}.
 \begin{algorithm}[tb]
     \SetKwFunction{KwSee}{see}
     \SetKwFunction{KwHasLargest}{hasLargest}
@@ -378,10 +377,36 @@ This utility is used in, for example, Problem~\ref{prob:tree-diameter}.
         
     }
     
-    \caption{API and implementation of the \textsf{LargestTwoKeeper} class. It oversees a stream of numbers and keeps the largest two of them.}
+    \caption[API and implementation of the \textsf{LargestTwoKeeper} class.]{API and implementation of the \textsf{LargestTwoKeeper} class. It oversees a stream of numbers and keeps the largest two of them.}
     \label{alg:largest-two-keeper}
 \end{algorithm}
 
+This utility is used to solve the next problem.
+\begin{problem}[\href{https://leetcode.com/problems/maximum-distance-in-arrays/description/}{Maximum Distance in Arrays}]
+    Given $m$ arrays of integers, each in sorted order, pick two integers from two different arrays such that their absolute difference is the maximum.
+    Return the maximum absolute difference.
+\end{problem}
+Let $S$ ($L$) be the smallest (largest) of all integers in all $m$ arrays.
+If $S$ and $L$ come from different arrays, $L-S$ is returned as the answer.
+If they come from the same array, we need to consider the next best options---the second smallest and the second largest of all integers in all $m$ arrays. Denote them by $s$ and $l$ respectively.
+(Note that it is possible that $S=s$ and\slash or $L=l$.)
+In this case, the larger of $L-s$ and $l-S$, both nonnegative, is the answer to the problem,
+because all other integers sit between $s$ and $l$, inclusive.
+This is most easily seen graphically
+\begin{equation*}
+    \begin{tikzpicture}
+        \draw[|-|] (0, 0) node[below]{$S$} -- (5, 0) node[below]{$L$};
+        \draw[|-|] (1, 0) node[above]{$s$} -- (4.5, 0) node[above]{$l$};
+        \foreach \x in {1.5, 2, 3, 3.5, 3.75, 4}
+            \fill (\x, 0) circle[radius=2pt];
+    \end{tikzpicture}
+    .
+\end{equation*}
+So, we traverse all arrays and use the \textsf{LargestTwoKeeper} (\textsf{SmallestTwoKeeper}) to keep the largest (smallest) two elements.
+We need also keep where the values come from---the index of the array in the input array of arrays.
+Since all $m$ arrays are in sorted order, we find the minimum and maximum of an array in $\Theta(1)$ time. The whole procedure thus needs $\Theta(m)$ time.
+
+The \textsf{LargestTwoKeeper} utility is used in other places, for example, Algorithm~\ref{alg:find-rooted-tree-diameter} for Problem~\ref{prob:tree-diameter}.
 
 
 \section{Prefix max}

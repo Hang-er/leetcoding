@@ -1,0 +1,82 @@
+\chapter{Dynamic programming}
+\label{ch:dp}
+
+\begin{problem}[\href{https://leetcode.com/problems/regular-expression-matching/description/}{Regular Expression Matching}]
+    Given an input string $s$ and a pattern $p$, implement regular expression matching with support for `\verb|.|' and `\verb|*|' where
+    \begin{itemize}
+        \item `\verb|.|' matches any single character, and
+        \item `\verb|*|' matches zero or more of the preceding character.
+    \end{itemize}
+    $s$ contains only English letters. $p$ can contain English letters and the two special characters whose meanings are defined above.
+    Output whether $p$ matches $s$ in its entirety.
+\end{problem}
+
+For example, string ``\verb|ab|'' is matched by pattern ``\verb|a.|'' and string ``\verb|aa|'' is matched by pattern ``\verb|a*|''.
+Pattern ``\verb|.*|'' can match any string; it means zero or more of any character.
+Although not stated explicitly, the problem allows consecutive occurrences of `\verb|*|' in the pattern. For instance, string ``\verb|abc|'' is matched by pattern ``\verb|a***bc|''.
+In this case, multiple consecutive `\verb|*|'s in the pattern is equivalent to just one `\verb|*|' character.
+So the pattern `\verb|a***bc|' is equivalent to `\verb|a*bc|'.
+As a result, we only consider patterns that do not contain multiple consecutive `\verb|*|'s. That is, a `\verb|*|' in the pattern must be preceded by an English letter or a `\verb|.|'.
+We can think of this restriction as preprocessing the pattern to replace multiple consecutive `\verb|*|'s by a single `\verb|*|'.
+% However, `\verb|*|' cannot be the first character of a pattern since it must follow a valid character.
+
+Let the length of $s$ and $p$ be $n$ and $m$ respectively.
+Let $\gamma_{ij} = \text{true or false}$: $s[0 \cdots i-1]$ is matched by $p[0 \cdots j-1]$, for $1 \le i \le n$ and $1 \le j \le m$.
+The following recurrence relation can be worked out.
+\begin{itemize}
+    \item If $p_{j-1}$ is a letter, $\gamma_{ij}$ is true if and only if $p_{j-1} = s_{i-1}$ and $\gamma_{i-1, j-1}$ is true.
+
+    \item If $p_{j-1}$ is `\verb|.|', $p[0 \cdots j-1]$ can match $s[0 \cdots i-1]$ if and only if $p[0 \cdots j-2]$ matches $s[0 \cdots i-2]$, since `\verb|.|' matches any letter.
+
+    \item If $p_{j-1}$ is `\verb|*|' (in this case $j \ge 2$ and $p_{j-2}$ must not be `\verb|*|'), $p[0 \cdots j-1]$ can match $s[0 \cdots i-1]$ in two scenarios.
+    \begin{enumerate}
+        \item $p_{j-2}$ occurs zero times in $s[0 \cdots i-1]$. In this case, the match is achieved if $s[0 \cdots i-1]$ is matched by $p[0 \cdots j-3]$.
+
+        \item $p_{j-2}$ occurs at least once in $s[0 \cdots i-1]$. In this case, the last character, $s_{i-1}$, must be matched by $p_{j-2}$ ($p_{j-2} = \cdot$ or $p_{j-2} = s_{i-1}$) for a potential match to take place.
+        Also, $s[0 \cdots i-2]$ must be matched by $p[0 \cdots j-1]$ if $s[0 \cdots i-1]$ is to be matched by $p[0 \cdots j-1]$ .
+    \end{enumerate}
+    Putting theses together, we obtain that for the case of $p_{j-1} = \ast$, $\gamma_{ij}$ is true if and only if $\gamma_{i, j-2}$ is true or $p_{j-2}$ matches $s_{i-1}$ and $\gamma_{i-1, j}$ is true.
+\end{itemize}
+
+It is convenient to extend the range of $i$ and $j$ to $0\le i \le n$ and $0 \le j \le m$, respectively, and the meanings are clear.
+$\gamma_{00}$ is true because an empty string is matched by an empty pattern.
+An empty pattern cannot match a nonempty string, so $\gamma_{i0}$ is false for $1 \le i \le n$.
+It is possible that an empty string is matched by a nonempty pattern (for example, ``\verb|a*b*c*|'').
+This only happens if $p_{j-1}$ is `\verb|*|' and $p[0\cdots j-3]$ matches an empty string.
+
+We create a table $\Gamma$ of dimension $(n+1) \times (m+1)$ and fill in its entries using the above recurrence relation.
+Entry $(i, j)$ depends on entries $(i-1, j-1)$, $(i-1, j)$, and $(i, j-2)$. So, we fill the table row by row and fill each row from left to right.
+The first row (empty string) and the first column (empty pattern) are the base case.
+% Because an empty string is matched by an empty pattern, $\gamma_{00}$ is true.
+% An empty pattern cannot match a nonempty string, so the first column, except $\gamma_{00}$, should be filled with false.
+The complete solution is given in Algorithm~\ref{alg:dp-re-match}.
+
+\begin{algorithm}[tb]
+    \DontPrintSemicolon
+    \SetKwData{True}{true}\SetKwData{False}{false}
+    \SetKw{And}{and}\SetKw{Or}{or}
+
+    \KwIn{String $s[0 \cdots n-1]$ and regular expression pattern $p[0 \cdots m-1]$}
+    \KwOut{Whether $s$ is matched by $p$}
+    Let $\Gamma$ be an $(n+1) \times (m+1)$ table\;
+    $\gamma_{00} \leftarrow \True$\;
+    \lFor{$i \leftarrow 1$ \KwTo $n$}{$\gamma_{i0} \leftarrow \False$}
+    \For{$j \leftarrow 1$ \KwTo $m$}{
+        \lIf{$p_{j-1} = \ast$}{$\gamma_{0j} \leftarrow \gamma_{0, j-2}$}
+        \lElse{$\gamma_{0j} \leftarrow \False$}
+    }
+    \For{$i \leftarrow 1$ \KwTo $n$}{
+        \For{$j \leftarrow 1$ \KwTo $m$}{
+            \lIf{$p_{j-1}$ is letter}{$\gamma_{ij} \leftarrow p_{j-1} = s_{i-1} \text{ \And } \gamma_{i-1, j-1}$}
+            \lElseIf{$p_{j-1} = \cdot$}{$\gamma_{ij} \leftarrow \gamma_{i-1, j-1}$}
+            \lElse{$\gamma_{ij} \leftarrow \gamma_{i,j-2} \text{ \Or } (p_{j-2} \text{ matches } s_{i-1} \And \gamma_{i-1,j})$}\label{algln:dp-re-match-def-char-match}
+        }
+    }
+    \Return $\gamma_{nm}$\;
+
+    \caption[Dynamic programming solution to the \href{https://leetcode.com/problems/regular-expression-matching/description/}{Regular Expression Matching} problem.\label{alg:dp-re-match}]{Dynamic programming solution to the \href{https://leetcode.com/problems/regular-expression-matching/description/}{Regular Expression Matching} problem. Note that on Line~\ref{algln:dp-re-match-def-char-match}, a character in the pattern matches a character in the string if the former is $\cdot$ or the two characters are the same.\label{alg:dp-re-match}}
+\end{algorithm}
+
+\paragraph{Time and space complexity}
+The running time of Algorithm~\ref{alg:dp-re-match} is $\Theta(nm)$. $\Theta(nm)$ extra space is used.
+Because to compute entry $(i, j)$ of the table, we only reference entries on row $i-1$ and possibly also an entry on row $i$ to the left of $(i, j)$, we can reduce the space complexity to $\Theta(m)$.
