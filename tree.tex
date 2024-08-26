@@ -671,8 +671,177 @@ We name the recursive traversal function \textsf{split}, an appropriate name.
 
 
 
+\section{Iterative binary tree traversal}
+\label{sec:iterative-binary-tree-traversal}
+
+While it is most natural to traverse a binary tree recursively since a binary tree is recursively defined, sometimes an iterative traversal is more desired, for example, in implementing an iterator.
+In recursive traversal, the maximum recursion depth is subjected to certain OS policy on the stack size a process gets.
+As a result, recursive traversal may not work for a deep tree.
+In iterative traversal, we use a stack data structure explicitly and thus is not limited by this restriction.
+In principle, we have close to unlimited memory to use, constrained by physical memory size and disk size.
+
+Algorithm~\ref{alg:iterative-inorder-binary-tree-traversal}
+gives a simple procedure to iteratively traverse a binary tree in-order.
+\begin{algorithm}[tb]
+    \DontPrintSemicolon
+    \SetKwData{Root}{root}
+    \SetKwData{Null}{null}
+    \SetKwData{Left}{left}\SetKwData{Right}{right}
+    \SetKwData{Node}{node}
+    \SetKw{KwOr}{or}
+    \SetKwFunction{Push}{push}
+    \SetKwFunction{Pop}{pop}
+    \SetKwFunction{Top}{top}
+
+    \KwIn{Binary tree $T$}
+
+    Let $s$ be an empty stack\;
+    $t \leftarrow T.\Root$\;
+    \While{$t \ne \Null$ \KwOr $s$ is not empty}{
+        \If{$t \ne \Null$}{
+            $s$.\Push{$t$}\;
+            $t \leftarrow t.\Left$\;
+        }
+        \Else{
+            $\Node \leftarrow s.\Pop{}$\;\label{algln:iterative-inorder-binary-tree-traversal-pop}
+            Print \Node\;\label{algln:iterative-inorder-binary-tree-traversal-process}
+            $t \leftarrow \Node.\Right$\;\label{algln:iterative-inorder-binary-tree-traversal-explore-right}
+        }
+    }
+
+    \caption[Iterative in-order binary tree traversal.]{Iterative in-order binary tree traversal. In this procedure, when a node is due for processing during the traversal, we simply print it (Line~\ref{algln:iterative-inorder-binary-tree-traversal-process}). In general, any processing can be performed.\label{alg:iterative-inorder-binary-tree-traversal}}
+\end{algorithm}
+Prior to each iteration of the \textsf{while} loop, $t$ is the root of the subtree that we will traverse.
+Like in recursive traversal, we push $t$ to the stack and work on its left subtree.
+If $t$ is \textsf{null} prior to an iteration, that's like the base case of a recursive traversal, so we pop the stack in this case.
+
+Algorithm~\ref{alg:iterative-inorder-binary-tree-traversal} doesn't strictly emulate the call stack in a recursive traversal.
+Line~\ref{algln:iterative-inorder-binary-tree-traversal-pop}
+pops \textsf{node} out of the stack before the subtree rooted at \textsf{node} is traversed; in fact, its entire right subtree has not been explored (Line~\ref{algln:iterative-inorder-binary-tree-traversal-explore-right}) when \textsf{node} gets popped out of the stack.
+Because of this, Algorithm~\ref{alg:iterative-inorder-binary-tree-traversal} cannot be generalized to pre- and post-order traversal.
+
+It is quite difficult to come up with an iterative pre- or post-order traversal of a binary tree.
+While it is obvious that we should emulate the call stack of a recursive traversal and thus use a stack, another key piece of (the recursive) function call is often overlooked---the return address.
+Specifically, when we are finished traversing a subtree rooted at $v$ (the completion is indicated by popping $v$ out of the stack), the top of the stack is $v$'s parent, $u$.
+But what should we do next? Can we claim that we have finished exploring the subtree rooted at $u$?
+Well, if $v$ is $u$'s right child, yes.
+If $v$ is $u$'s left child, the next we should do is to explore $u$'s right child.
+The determination of whether $u$ is a left or right child is the counterpart of the return address in a recursive traversal.
+
+In a recursive tree traversal, the base case can be chosen as either a leaf or \textsf{null}.
+Both are common practices.
+If we are to traverse the tree iteratively, however, we need a way to tell whether a node is the left or right child of its parent.
+As a result, we need to terminate at a leaf because both its children are equal to \textsf{null}.
+
+Algorithm~\ref{alg:iterative-pre-post-order-binary-tree-traversal}
+gives procedures that iteratively traverse a binary tree in pre- and post-order.
+They are mostly the same and differ only in where a node is processed.
+\begin{algorithm}[bt]
+    \DontPrintSemicolon
+    \SetKwData{Root}{root}
+    \SetKwData{Null}{null}
+    \SetKwData{Left}{left}\SetKwData{Right}{right}
+    \SetKwData{Node}{node}\SetKwData{Parent}{par}
+    \SetKw{KwOr}{or}
+    \SetKwFunction{Push}{push}
+    \SetKwFunction{Pop}{pop}
+    \SetKwFunction{Top}{top}
+
+    \KwIn{Binary tree $T$}
+
+    Let $s$ be an empty stack\;
+    $t \leftarrow T.\Root$\;
+    \While{$t \ne \Null$ \KwOr $s$ is not empty}{
+        \If{$t \ne \Null$}{
+            \textcolor{blue}{Pre-order: take action on $t$ here}\;
+            $s$.\Push{$t$}\;
+            \lIf{$t$ is leaf}{$t \leftarrow \Null$}\label{algln:iterative-pre-post-order-binary-tree-traversal-set-null-leaf}
+            \lElseIf{$t.\Left \ne \Null$}{$t \leftarrow t.\Left$}
+            \lElse{$t \leftarrow t.\Right$}
+        }
+        \Else{
+            $\Node \leftarrow s.\Pop{}$\;
+            \textcolor{red}{Post-order: take action on \Node here}\;
+            \If{$s$ is not empty}{
+                $\Parent \leftarrow s.\Top{}$\tcp*{\Parent is parent of \Node}
+                \lIf{\Node is left child of \Parent}{$t \leftarrow \Parent.\Right$}
+                \lElse{$t \leftarrow \Null$}\label{algln:iterative-pre-post-order-binary-tree-traversal-set-null-right-done}
+            }
+        }
+    }
+
+    \caption[Iterative pre- and post-order binary tree traversal.]{Iterative pre- and post-order binary tree traversal. Blue text is specific to pre-order traversal and red text is specific to post-order traversal. Texts without color are common to both.\label{alg:iterative-pre-post-order-binary-tree-traversal}}
+\end{algorithm}
+
+Algorithm~\ref{alg:iterative-pre-post-order-binary-tree-traversal} strictly emulates the recursive traversals.
+A few things to note about the procedure:
+First, if node $v$ is right above $u$ on the stack, then $v$ is $u$'s child. This is true in function call stack.
+Second, node $v$ is popped out of the stack when the entire subtree rooted at $v$ has been traversed.
+In a recursive traversal, returning from a node means that the subtree rooted at that node has been explored.
+
+Prior to each iteration of the \textsf{while} loop, if $t$ is not \textsf{null}, we will traverse the subtree rooted at $t$.
+If $t$ is \textsf{null}, it means that both the left and right subtrees of the top of the stack, $v$, have been traversed, so $v$ can be popped out of the stack.
+(Unless the stack is empty, which means $v$ has no parent hence is the root---the entire tree has been traversed.)
+Note how within one iteration of the \textsf{while} loop we maintain the meaning of $t = $ \textsf{null}.
+We set $t$ to \textsf{null} on
+Line~\ref{algln:iterative-pre-post-order-binary-tree-traversal-set-null-leaf}, when a leaf is encountered, and
+Line~\ref{algln:iterative-pre-post-order-binary-tree-traversal-set-null-right-done}, when a right subtree is completed.
+
+The same idea of strictly emulating recursive traversal can be applied to in-order iterative traversal as well.
+Still, the only difference is when a node is due for processing.
+However, a node can be processed in one of the three places (Lines~\ref{algln:iterative-in-order-binary-tree-traversal-emulation-action-1},
+\ref{algln:iterative-in-order-binary-tree-traversal-emulation-action-2},
+or \ref{algln:iterative-in-order-binary-tree-traversal-emulation-action-3} of
+Algorithm~\ref{alg:iterative-in-order-binary-tree-traversal-emulation}), depending on the \textsf{if}-conditions.
+\begin{algorithm}[tb]
+    \DontPrintSemicolon
+    \SetKwData{Root}{root}
+    \SetKwData{Null}{null}
+    \SetKwData{Left}{left}\SetKwData{Right}{right}
+    \SetKwData{Node}{node}\SetKwData{Parent}{par}
+    \SetKw{KwOr}{or}
+    \SetKwFunction{Push}{push}
+    \SetKwFunction{Pop}{pop}
+    \SetKwFunction{Top}{top}
+
+    \KwIn{Binary tree $T$}
+
+    Let $s$ be an empty stack\;
+    $t \leftarrow T.\Root$\;
+    \While{$t \ne \Null$ \KwOr $s$ is not empty}{
+        \If{$t \ne \Null$}{
+            $s$.\Push{$t$}\;
+            \If{$t$ is leaf}{
+                Take action on $t$\;\label{algln:iterative-in-order-binary-tree-traversal-emulation-action-1}
+                $t \leftarrow \Null$\;
+            }
+            \lElseIf{$t.\Left \ne \Null$}{$t \leftarrow t.\Left$}
+            \Else{
+                Take action on $t$\;\label{algln:iterative-in-order-binary-tree-traversal-emulation-action-2}
+                $t \leftarrow t.\Right$\;
+            }
+        }
+        \Else{
+            $\Node \leftarrow s.\Pop{}$\;
+            \If{$s$ is not empty}{
+                $\Parent \leftarrow s.\Top{}$\tcp*{\Parent is parent of \Node}
+                \If{\Node is left child of \Parent}{
+                    Take action on \Parent\;\label{algln:iterative-in-order-binary-tree-traversal-emulation-action-3}
+                    $t \leftarrow \Parent.\Right$\;
+                }
+                \lElse{$t \leftarrow \Null$}
+            }
+        }
+    }
+
+    \caption{Iterative in-order binary tree traversal that emulates recursive traversal.\label{alg:iterative-in-order-binary-tree-traversal-emulation}}
+\end{algorithm}
+So, rather than adding another color (and thus adding confusion) to Algorithm~\ref{alg:iterative-pre-post-order-binary-tree-traversal},
+the in-order iterative traversal procedure is given in
+Algorithm~\ref{alg:iterative-in-order-binary-tree-traversal-emulation}.
+
+
 \section{Morris traversal}
 \label{sec:tree-morris-traversal}
 
 
-\section{Binary tree iterator}
