@@ -2,7 +2,15 @@
 
 \usepackage{amsmath, amsthm, amssymb}
 \usepackage{IEEEtrantools}
+
 \usepackage{thmtools}
+% Workaround for thmtools 0.76 with LaTeX 2026-06+
+\makeatletter
+\renewcommand\thmt@autorefsetup{%
+  \@xa\def\csname\thmt@envname autorefname\@xa\endcsname\@xa{\thmt@thmname}%
+}
+\makeatother
+
 \renewcommand{\listtheoremname}{List of Leetcode Problems}
 \usepackage[linesnumbered, vlined, boxed, algochapter]{algorithm2e} % figure option: number algorithms as figures
 \usepackage[colorlinks=true]{hyperref}
