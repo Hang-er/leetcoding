@@ -409,12 +409,14 @@ Since all $m$ arrays are in sorted order, we find the minimum and maximum of an 
 The \textsf{LargestTwoKeeper} utility is used in other places, for example, Algorithm~\ref{alg:find-rooted-tree-diameter} for Problem~\ref{prob:tree-diameter}.
 
 
-\section{Prefix max}
-\label{sec:prefix-max}
+\section{Transformaions}
+\label{sec:transformations}
 Some common techniques are used in many algorithmic problems, like the classical algorithms and ``standard'' data structures in a typical book on algorithms.
 Not all of them are mentioned in textbooks though. We describe them in the introductory chapter.
 
-For the given array $a[0 \cdots n-1]$, we construct two arrays: the prefix max $p[0 \cdots n-1]$ and the suffix max 
+For array problems, we often need bookkeeping. An array allows accessing an element at an index in constant time. However, chances are that we need to know answers to questions like whether an element is in the array and if so, at which index or indices, how many times an element occurs in the array, and so on. To efficiently query for such information about an array, we use additional data structures to store information about the array. That is, we transform the array. A typical transformation is frequency count, where we use a hash map to store pairs of element and how may time an element appears in the array. The same idea can be used to get a set of unique elements in an array; in this case, we only need a hash set. A compound data structure of a hash map whose keys are elements of an array and whose values are lists of indices for an element in the array allows efficient query of not only the number of occurrences of a given elements, but also the indices of these occurrences.
+
+An especially important transformation is the prefix sum. For the given array $a[0 \cdots n-1]$, we construct two arrays: the prefix max $p[0 \cdots n-1]$ and the suffix max 
 $s[0 \cdots n-1]$. They are defined as
 \begin{equation*}
     p_i = \max(a[0 \cdots i]), \text{ and } s_i = \max(a[i \cdots n-1]). 
@@ -427,3 +429,8 @@ constant time. This is a typical space-time trade-off.
 
 Other similar concepts include prefix min, prefix sum, etc. They are used to solve many Leetcode problems. 
 For example, \href{https://leetcode.com/problems/trapping-rain-water/description/}{Trapping Rain Water}.
+
+\section{Two Sum}
+\label{sec:two-sum}
+We use the two sum problem and its derivatives to demonstrate the usefulness of the array transformations that are the topic of the preceding section.
+
